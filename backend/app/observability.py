@@ -47,4 +47,6 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
                 elapsed_ms,
             )
         response.headers["X-Request-ID"] = request_id
+        # Standard header (shown in browser dev tools): time spent in the app itself.
+        response.headers["Server-Timing"] = f"app;dur={elapsed_ms:.1f}"
         return response
