@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useAuth } from '../auth'
+import { useAuth } from '../authContext'
 
 export default function Header({ children }: { children?: ReactNode }) {
   const { user, signOut } = useAuth()

@@ -26,7 +26,8 @@ export default function EditorPage() {
   const navigate = useNavigate()
 
   const [doc, setDoc] = useState<DocumentDetail | null>(null)
-  const [loadError, setLoadError] = useState('')
+  const [fetchError, setFetchError] = useState('')
+  const loadError = Number.isInteger(documentId) && documentId > 0 ? fetchError : 'Document not found.'
   const [title, setTitle] = useState('')
   const [saveState, setSaveState] = useState<SaveState>('saved')
   const [saveError, setSaveError] = useState('')
@@ -88,10 +89,7 @@ export default function EditorPage() {
 
   // Load the document.
   useEffect(() => {
-    if (!Number.isInteger(documentId)) {
-      setLoadError('Document not found.')
-      return
-    }
+    if (!Number.isInteger(documentId) || documentId <= 0) return
     api
       .getDocument(documentId)
       .then((loaded) => {
@@ -99,7 +97,7 @@ export default function EditorPage() {
         setTitle(loaded.title)
         version.current = loaded.version
       })
-      .catch((err: Error) => setLoadError(err.message))
+      .catch((err: Error) => setFetchError(err.message))
   }, [documentId])
 
   // Put the loaded content into the editor without triggering a save.

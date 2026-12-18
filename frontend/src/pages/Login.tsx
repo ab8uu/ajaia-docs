@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useAuth } from '../auth'
+import { useAuth } from '../authContext'
 
 const DEMO_USERS = [
   { email: 'alice@ajaia.test', name: 'Alice Khan', note: 'Owns the welcome document' },

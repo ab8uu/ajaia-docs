@@ -34,6 +34,6 @@ text, and live "who is viewing" presence.
 
 ## Tests
 
-- `backend/tests`: 15 pytest API tests
+- `backend/tests`: 16 pytest API tests
 - `frontend/e2e`: 3 Playwright browser tests
 - `.github/workflows/ci.yml`: lint, type check, API tests and browser tests on every push

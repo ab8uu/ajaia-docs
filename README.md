@@ -28,7 +28,7 @@ All passwords are `demo1234`. The login screen also has one-click buttons.
 | File import | **`.txt`, `.md` and `.docx` (up to 2 MB)** become a new editable document; headings, lists and emphasis are kept. Other types are rejected with a clear message |
 | Sharing | Owner shares by email as **Viewer** or **Editor**, changes roles, removes access. "My documents" and "Shared with me" are listed separately with access badges |
 | Persistence | SQLite locally, Postgres in production. Formatting is stored as sanitised HTML |
-| Safety | Concurrent-edit protection (a stale save gets a clear conflict message instead of overwriting), HTML sanitising, login rate limiting, request IDs on every response |
+| Safety | Concurrent-edit protection (a stale save gets a clear conflict message instead of overwriting), HTML sanitising, rate limiting of failed sign-ins, request IDs on every response |
 | Stretch | Export a document to Markdown |
 
 ## Run locally
@@ -56,7 +56,7 @@ Delete the file to reset.
 ## Tests
 
 ```bash
-cd backend && uv run pytest              # 15 API tests: sharing rules, conflicts, import, sanitising
+cd backend && uv run pytest              # 16 API tests: sharing rules, conflicts, import, sanitising
 cd backend && uv run ruff check .        # lint
 
 # Browser tests (needs the app running on port 8000, see above)

@@ -46,7 +46,7 @@ the shared-editing model safe.
 and closing the tab with unsaved changes asks for confirmation.
 
 **Auth.** Seeded accounts with PBKDF2-hashed passwords and stateless HMAC-signed
-tokens (standard library only). Login is rate limited (10 attempts a minute per IP).
+tokens (standard library only). Failed sign-ins are rate limited (10 a minute per IP); successful ones are not, so switching demo accounts is never blocked.
 This shows the intent of real auth without spending the timebox on sign-up, password
 reset or OAuth.
 
