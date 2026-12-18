@@ -1,0 +1,10 @@
+# Production dependencies for Vercel (the backend's own list is backend/pyproject.toml).
+fastapi>=0.115
+sqlalchemy>=2.0
+pydantic>=2.7
+python-multipart>=0.0.9
+nh3>=0.2.17
+markdown>=3.6
+mammoth>=1.8
+markdownify>=0.13
+psycopg[binary]>=3.2
