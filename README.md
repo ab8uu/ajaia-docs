@@ -63,11 +63,11 @@ Delete the file to reset.
 ## Tests
 
 ```bash
-cd backend && uv run pytest              # 39 API tests: sharing rules, conflicts, history, accounts, sanitising
+cd backend && uv run pytest              # 48 API tests: sharing rules, conflicts, history, accounts, sanitising
 cd backend && uv run ruff check .        # lint
 cd frontend && npm run lint && npx tsc -b # lint and type check
 
-# 35 browser tests: every feature end to end, plus WCAG 2.2 AA scans (axe-core) in
+# 36 browser tests: every feature end to end, plus WCAG 2.2 AA scans (axe-core) in
 # light and dark mode. Needs the app running on port 8000 (see above).
 cd frontend && npx playwright install chromium && npx playwright test
 # (or use an installed browser: PW_CHANNEL=msedge npx playwright test)
@@ -94,8 +94,7 @@ Database changes are applied on start-up: new tables are created and the two col
 added since the first release are added in place (`app/seed.py`), so an existing
 database keeps its data.
 
-A `Dockerfile` is also included for any container host (`render.yaml` describes a
-Render setup, which now needs a card on file, so Vercel is used instead).
+A `Dockerfile` is also included for running it on any container host.
 
 ## Project layout
 

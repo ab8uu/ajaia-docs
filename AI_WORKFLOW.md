@@ -81,11 +81,11 @@ a duplicate editor extension, and lint warnings that I fixed rather than switche
 
 ## How I checked it works
 
-- **39 API tests** (pytest) for the risky logic: every sharing role, removing access,
+- **48 API tests** (pytest) for the risky logic: every sharing role, removing access,
   strangers getting "not found", fake tokens, save conflicts, version history, accounts
   and passwords, stripping `<script>` from saved content, each import format, and rate
   limiting.
-- **35 browser tests** (Playwright) that use the app like a person would: formatting
+- **36 browser tests** (Playwright) that use the app like a person would: formatting
   surviving a reload, rename, import by button and drag and drop, rejected files, search
   and filters, sharing and changing access, the read-only view, two people editing at
   once, settings, dark mode, and keyboard-only use.

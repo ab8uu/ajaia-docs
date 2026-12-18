@@ -4,9 +4,19 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AppLayout } from '../../app/AppLayout'
 import { api, queryKeys, type Me, type Preferences } from '../../shared/lib/api'
-import { useFocusOnMount, usePageTitle, useTheme, type ThemeChoice } from '../../shared/lib/hooks'
+import {
+  ACCENTS,
+  useAccent,
+  useFocusOnMount,
+  usePageTitle,
+  useTheme,
+  type Accent,
+  type ThemeChoice,
+} from '../../shared/lib/hooks'
 import { Alert } from '../../shared/ui/Alert'
 import { Avatar } from '../../shared/ui/Avatar'
+import { passwordProblem } from '../../shared/lib/password'
+import { PasswordStrength } from '../../shared/ui/PasswordStrength'
 import { Button } from '../../shared/ui/Button'
 import { TextField } from '../../shared/ui/TextField'
 import { useToast } from '../../shared/ui/Toast'
@@ -152,6 +162,7 @@ function ProfileSection({ user, onSaved }: { user: Me; onSaved: (me: Me) => void
 
 function AppearanceSection() {
   const { choice, setChoice } = useTheme()
+  const { accent, setAccent } = useAccent()
   return (
     <Section
       id="appearance-heading"
@@ -167,8 +178,24 @@ function AppearanceSection() {
         options={[
           { value: 'light', label: 'Light', icon: <Sun size={15} aria-hidden /> },
           { value: 'dark', label: 'Dark', icon: <Moon size={15} aria-hidden /> },
-          { value: 'system', label: 'Match system', icon: <Monitor size={15} aria-hidden />, hint: 'Follows your device' },
+          {
+            value: 'system',
+            label: 'Match system',
+            icon: <Monitor size={15} aria-hidden />,
+            hint: 'Follows your device',
+          },
         ]}
+      />
+      <ChoiceGroup<Accent>
+        legend="Colour theme"
+        name="accent"
+        value={accent}
+        onChange={setAccent}
+        options={ACCENTS.map((a) => ({
+          value: a.value,
+          label: a.label,
+          icon: <span aria-hidden className="inline-block h-3.5 w-3.5 rounded-full" style={{ background: a.swatch }} />,
+        }))}
       />
     </Section>
   )
@@ -276,7 +303,8 @@ function SecuritySection({ user }: { user: Me }) {
   function submit(event: FormEvent) {
     event.preventDefault()
     const found: typeof errors = {}
-    if (next.length < 8) found.next = 'Use at least 8 characters.'
+    const problem = passwordProblem(next, user.name, user.email)
+    if (problem) found.next = problem
     if (confirm !== next) found.confirm = 'The two new passwords do not match.'
     if (!current) found.form = 'Enter your current password.'
     setErrors(found)
@@ -292,8 +320,8 @@ function SecuritySection({ user }: { user: Me }) {
     >
       {user.is_demo ? (
         <Alert tone="info">
-          This is a shared demo account, so its password stays <strong>demo1234</strong> for every reviewer. Sign out and
-          choose <strong>Create an account</strong> to try changing a password.
+          This is a shared demo account, so its password stays <strong>demo1234</strong> for every reviewer. Sign out
+          and choose <strong>Create an account</strong> to try changing a password.
         </Alert>
       ) : (
         <form onSubmit={submit} noValidate className="space-y-4">
@@ -309,11 +337,12 @@ function SecuritySection({ user }: { user: Me }) {
               label="New password"
               type="password"
               autoComplete="new-password"
-              hint="At least 8 characters."
+              hint="12+ characters, or 8+ mixing letters, numbers and symbols."
               value={next}
               onChange={(e) => setNext(e.target.value)}
               error={errors.next}
             />
+            <PasswordStrength id="new-password-strength" password={next} name={user.name} email={user.email} />
             <TextField
               label="Confirm new password"
               type="password"
@@ -346,7 +375,9 @@ export default function SettingsPage() {
 
   const owned = documents.data?.owned.length ?? 0
   const shared = documents.data?.shared.length ?? 0
-  const starred = documents.data ? [...documents.data.owned, ...documents.data.shared].filter((d) => d.starred).length : 0
+  const starred = documents.data
+    ? [...documents.data.owned, ...documents.data.shared].filter((d) => d.starred).length
+    : 0
 
   return (
     <AppLayout>
@@ -370,7 +401,9 @@ export default function SettingsPage() {
               ].map(([label, count]) => (
                 <div key={label} className="border-line bg-surface shadow-card rounded-2xl border p-4">
                   <dt className="text-faint text-xs">{label}</dt>
-                  <dd className="font-display mt-1 text-2xl font-semibold">{new Intl.NumberFormat().format(Number(count))}</dd>
+                  <dd className="font-display mt-1 text-2xl font-semibold">
+                    {new Intl.NumberFormat().format(Number(count))}
+                  </dd>
                 </div>
               ))}
             </dl>

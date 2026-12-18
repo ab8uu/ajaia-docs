@@ -1,5 +1,5 @@
 Walkthrough video (3 minutes, captioned, no narration):
-PASTE_THE_YOUTUBE_OR_LOOM_LINK_HERE
+https://www.loom.com/share/40c565e0da9a4da9a890e6d4ccc0e976
 
 It was recorded on the live app with a script (video/record.mjs), with on-screen
 captions explaining each step: creating and formatting a document, autosave and

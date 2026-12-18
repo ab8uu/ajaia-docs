@@ -4,9 +4,10 @@ import re
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, Field, field_validator
+from pydantic import AfterValidator, BaseModel, Field, field_validator, model_validator
 
 from app.config import MAX_CONTENT_BYTES, MAX_TITLE_LENGTH
+from app.passwords import password_problem
 
 Access = Literal["owner", "editor", "viewer"]
 
@@ -65,10 +66,9 @@ def _clean_name(value: str) -> str:
 
 
 def _check_new_password(value: str) -> str:
-    if len(value) < 8:
-        raise ValueError("Password must be at least 8 characters.")
-    if value.strip() != value or not value.strip():
-        raise ValueError("Password cannot start or end with a space.")
+    problem = password_problem(value)
+    if problem:
+        raise ValueError(problem)
     return value
 
 
@@ -86,6 +86,13 @@ class RegisterRequest(BaseModel):
     @classmethod
     def check_password(cls, value: str) -> str:
         return _check_new_password(value)
+
+    @model_validator(mode="after")
+    def check_strength(self) -> "RegisterRequest":
+        problem = password_problem(self.password, self.name, self.email)
+        if problem:
+            raise ValueError(problem)
+        return self
 
 
 class ProfileUpdate(BaseModel):

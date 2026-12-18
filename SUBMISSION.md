@@ -7,7 +7,7 @@
 | Setup and run instructions | [README.md](README.md) |
 | Architecture note | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | AI workflow note | [AI_WORKFLOW.md](AI_WORKFLOW.md) |
-| Walkthrough video | [VIDEO_URL.txt](VIDEO_URL.txt) (3 min, captioned walkthrough of the live app) |
+| Walkthrough video | https://www.loom.com/share/40c565e0da9a4da9a890e6d4ccc0e976 (3 min, captioned) |
 | Screenshots | [screenshots/](screenshots/) |
 
 ## Test accounts
@@ -28,16 +28,17 @@ filterable; search; make a copy; Markdown download; dark mode; persistence in a
 PostgreSQL database; protection against conflicting edits; WCAG 2.2 AA accessibility;
 version history with restore; stars; templates; checklists, highlight, links, alignment
 and an outline; print to PDF; sign-up; and a settings page (name, password, editor
-preferences saved to the account, theme).
+preferences saved to the account, light/dark and five colour themes); password strength
+rules with a live meter.
 
-**Deliberately not built:** real-time co-editing, sign-up and password reset, images and
+**Deliberately not built:** real-time co-editing, password reset by email, images and
 attachments, PDF import (reasons in ARCHITECTURE.md).
 
 **Next, with another 2–4 hours:** comments on selected text, live "who is viewing" presence, and real-time co-editing (Yjs).
 
 ## Tests
 
-- `backend/tests`: 39 pytest API tests
-- `frontend/e2e`: 35 Playwright browser tests covering every feature, plus axe-core
+- `backend/tests`: 48 pytest API tests
+- `frontend/e2e`: 36 Playwright browser tests covering every feature, plus axe-core
   WCAG 2.2 AA scans of every screen in light and dark mode
 - `.github/workflows/ci.yml`: lint, type check, API tests and browser tests on every push

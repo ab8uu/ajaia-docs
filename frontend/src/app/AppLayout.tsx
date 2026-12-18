@@ -2,7 +2,7 @@ import { LogOut, Moon, Settings, Sun } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../features/auth/authContext'
-import { useTheme } from '../shared/lib/hooks'
+import { useAccent, useTheme } from '../shared/lib/hooks'
 import { Avatar } from '../shared/ui/Avatar'
 import { IconButton } from '../shared/ui/Button'
 import { Logo } from '../shared/ui/Logo'
@@ -12,6 +12,7 @@ export function AppLayout({ center, children }: { center?: ReactNode; children: 
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
   const { theme, toggle: toggleTheme } = useTheme()
+  useAccent()
 
   return (
     <div className="flex min-h-screen flex-col">

@@ -357,3 +357,57 @@
     color: #111111;
   }
 }
+
+/* Colour themes: only the accent changes. Every value keeps 4.5:1 contrast for text. */
+[data-accent='violet'] { --color-accent: #6d3fc8; --color-accent-strong: #5a2fae; --color-accent-soft: rgb(109 63 200 / 0.1); --hero-a: #6d3fc8; --hero-b: #c0398f; }
+[data-accent='green'] { --color-accent: #0b7a55; --color-accent-strong: #08623f; --color-accent-soft: rgb(11 122 85 / 0.1); --hero-a: #0b7a55; --hero-b: #1f8fa3; }
+[data-accent='rose'] { --color-accent: #b8336a; --color-accent-strong: #992755; --color-accent-soft: rgb(184 51 106 / 0.1); --hero-a: #b8336a; --hero-b: #e0703a; }
+[data-accent='amber'] { --color-accent: #b04a0c; --color-accent-strong: #923c08; --color-accent-soft: rgb(176 74 12 / 0.1); --hero-a: #c2410c; --hero-b: #d4a017; }
+[data-theme='dark'][data-accent='violet'] { --color-accent: #c4a8ff; --color-accent-strong: #dccbff; --color-accent-soft: rgb(196 168 255 / 0.15); }
+[data-theme='dark'][data-accent='green'] { --color-accent: #6fd7a8; --color-accent-strong: #9be6c3; --color-accent-soft: rgb(111 215 168 / 0.15); }
+[data-theme='dark'][data-accent='rose'] { --color-accent: #ff9cc3; --color-accent-strong: #ffc0d8; --color-accent-soft: rgb(255 156 195 / 0.15); }
+[data-theme='dark'][data-accent='amber'] { --color-accent: #ffb380; --color-accent-strong: #ffcda8; --color-accent-soft: rgb(255 179 128 / 0.15); }
+
+/* Sign-in hero: accent-tinted gradient with soft moving light. */
+.auth-hero {
+  background:
+    radial-gradient(60% 50% at 15% 10%, color-mix(in srgb, var(--hero-a, #1f5fbf) 85%, transparent), transparent 70%),
+    radial-gradient(55% 55% at 95% 90%, color-mix(in srgb, var(--hero-b, #7b3fc8) 80%, transparent), transparent 70%),
+    linear-gradient(150deg, #0b1220, #111827 60%, #0b1220);
+  color: #fff;
+}
+.auth-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(to bottom, black, transparent 85%);
+}
+.auth-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(60px);
+  opacity: 0.45;
+  animation: auth-float 14s ease-in-out infinite alternate;
+}
+@keyframes auth-float {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(40px, -30px) scale(1.15); }
+}
+.auth-card-float { animation: auth-bob 7s ease-in-out infinite alternate; }
+@keyframes auth-bob {
+  from { transform: translateY(0) rotate(var(--r, 0deg)); }
+  to { transform: translateY(-10px) rotate(var(--r, 0deg)); }
+}
+.auth-side {
+  background:
+    radial-gradient(70% 50% at 100% 0%, var(--color-accent-soft), transparent 70%),
+    radial-gradient(50% 40% at 0% 100%, var(--color-accent-soft), transparent 70%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-orb, .auth-card-float { animation: none; }
+}
+
+/* Edge adds its own password-reveal eye; the field already has one. */
+input::-ms-reveal, input::-ms-clear { display: none; }

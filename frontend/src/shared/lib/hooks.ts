@@ -78,3 +78,37 @@ export function useTheme() {
 
   return { theme, choice, setChoice, toggle }
 }
+
+export const ACCENTS = [
+  { value: 'blue', label: 'Ocean', swatch: '#1f5fbf' },
+  { value: 'violet', label: 'Violet', swatch: '#6d3fc8' },
+  { value: 'green', label: 'Forest', swatch: '#0b7a55' },
+  { value: 'rose', label: 'Rose', swatch: '#b8336a' },
+  { value: 'amber', label: 'Sunset', swatch: '#b04a0c' },
+] as const
+export type Accent = (typeof ACCENTS)[number]['value']
+const ACCENT_KEY = 'ajaia-docs-accent'
+const ACCENT_EVENT = 'ajaia:accent'
+
+function readAccent(): Accent {
+  const saved = localStorage.getItem(ACCENT_KEY)
+  return ACCENTS.some((a) => a.value === saved) ? (saved as Accent) : 'blue'
+}
+
+/** Colour theme (accent colour), kept in this browser like light / dark. */
+export function useAccent() {
+  const [accent, setAccentState] = useState<Accent>(readAccent)
+  useEffect(() => {
+    document.documentElement.dataset.accent = accent
+  }, [accent])
+  useEffect(() => {
+    const onChange = () => setAccentState(readAccent())
+    window.addEventListener(ACCENT_EVENT, onChange)
+    return () => window.removeEventListener(ACCENT_EVENT, onChange)
+  }, [])
+  const setAccent = (next: Accent) => {
+    localStorage.setItem(ACCENT_KEY, next)
+    window.dispatchEvent(new Event(ACCENT_EVENT))
+  }
+  return { accent, setAccent }
+}

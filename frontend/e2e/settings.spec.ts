@@ -49,7 +49,9 @@ test('create an account, rename it, and change its password', async ({ page }) =
   await security.getByLabel('New password', { exact: true }).fill('short')
   await security.getByLabel('Confirm new password').fill('different')
   await security.getByRole('button', { name: 'Change password' }).click()
-  await expect(security.getByText('Use at least 8 characters.')).toBeVisible()
+  await expect(security.getByLabel('New password', { exact: true })).toHaveAccessibleDescription(
+    /at least 8 characters/,
+  )
   await expect(security.getByText('The two new passwords do not match.')).toBeVisible()
 
   await security.getByLabel('Current password').fill('wrong password')
@@ -76,7 +78,7 @@ test('create an account, rename it, and change its password', async ({ page }) =
 
 test('a new account can be shared with', async ({ page, browser }) => {
   const email = `${unique('erin').replace(' ', '.')}@example.com`
-  await createAccount(page, 'Erin Park', email, 'erin password')
+  await createAccount(page, 'Erin Park', email, 'maple window 9')
 
   const alice = await browser.newPage()
   await signInAs(alice, 'Alice Khan')
@@ -90,7 +92,9 @@ test('a new account can be shared with', async ({ page, browser }) => {
 
   await page.reload()
   await page.getByRole('radio', { name: 'Shared with me' }).click()
-  await expect(page.getByRole('list', { name: 'Documents' }).getByRole('link', { name: new RegExp(title) })).toBeVisible()
+  await expect(
+    page.getByRole('list', { name: 'Documents' }).getByRole('link', { name: new RegExp(title) }),
+  ).toBeVisible()
 })
 
 test('demo accounts explain why their password cannot change', async ({ page }) => {
@@ -103,7 +107,7 @@ test('demo accounts explain why their password cannot change', async ({ page }) 
 
 test('editor preferences follow the account and apply to documents', async ({ page }) => {
   const email = `${unique('fay').replace(' ', '.')}@example.com`
-  await createAccount(page, 'Fay Wong', email, 'fay password')
+  await createAccount(page, 'Fay Wong', email, 'harbour lights 7')
   await openSettings(page)
 
   const editorPrefs = page.getByRole('region', { name: 'Editor' })
@@ -117,7 +121,7 @@ test('editor preferences follow the account and apply to documents', async ({ pa
   // Saved on the server: still set after signing in again.
   await page.getByRole('button', { name: 'Sign out' }).first().click()
   await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Password', { exact: true }).fill('fay password')
+  await page.getByLabel('Password', { exact: true }).fill('harbour lights 7')
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await openSettings(page)
   await expect(editorPrefs.getByRole('radio', { name: /Serif/ })).toBeChecked()
@@ -165,4 +169,22 @@ test('settings and sign-up pass the accessibility scan in both themes', async ({
     await expectAccessible(page, `settings (${theme})`)
     await page.getByRole('button', { name: 'Sign out' }).first().click()
   }
+})
+
+test('sign-up explains weak passwords before creating the account', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Create an account' }).click()
+  await page.getByLabel('Full name').fill('Gil Ortega')
+  await page.getByLabel('Email').fill(`${unique('gil').replace(' ', '.')}@example.com`)
+  const password = page.getByLabel('Password', { exact: true })
+  await password.fill('password123')
+  await expect(page.getByText('Password strength: Too weak.')).toBeVisible()
+  await page.getByRole('button', { name: 'Create account', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('too common')
+  await password.fill('Gil-rocks-2027')
+  await expect(page.getByText(/must not contain your name/)).toBeVisible()
+  await password.fill('Quiet-harbour-42')
+  await expect(page.getByText('Password strength: Strong.')).toBeVisible()
+  await page.getByRole('button', { name: 'Create account', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Documents', level: 1 })).toBeVisible()
 })
