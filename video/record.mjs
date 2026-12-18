@@ -87,6 +87,21 @@ await titleCard(
   ['A lightweight collaborative document editor', 'Live on Vercel · FastAPI + React · PostgreSQL (Neon)'],
   5000,
 )
+await caption('Anyone can create an account. Passwords are checked for strength as you type.', 1200)
+await page.getByRole('button', { name: 'Create an account' }).click()
+await page.getByLabel('Full name').fill('Sam Reviewer')
+await page.getByLabel('Password', { exact: true }).click()
+await typeSlow('password123')
+await wait(1800)
+await page.getByLabel('Password', { exact: true }).fill('')
+await typeSlow('Quiet-harbour-42')
+await wait(1800)
+await caption('The page also has five colour themes and a dark mode.', 800)
+for (const name of ['Violet', 'Forest', 'Ocean']) {
+  await page.getByRole('radio', { name }).click()
+  await wait(900)
+}
+await page.getByRole('button', { name: 'Sign in instead' }).click()
 await caption('Three demo accounts are ready, so sharing can be tested without signing up. Let’s start as Alice.')
 await signInAs('Alice Khan')
 
@@ -266,10 +281,30 @@ await titleCard(
   [
     'Owner / editor / viewer rules in one module · strangers get 404',
     'Optimistic version check stops lost updates · sanitised HTML storage',
-    '39 API tests + 35 browser tests (incl. accessibility) · CI on every push',
+    '48 API tests + 36 browser tests (incl. accessibility) · CI on every push',
     'Free hosting: Vercel + Neon, ~10 ms server time per request',
   ],
   9000,
+)
+await titleCard(
+  'Deliberately left out',
+  [
+    'Real-time co-editing (needs CRDTs + websockets): conflicts are caught and explained instead',
+    'Comments, images and attachments, PDF import, password reset by email',
+    'Depth first: permissions, saving, history and accessibility done properly',
+    'Next 2–4 hours: comments on selected text, live presence, then real-time editing',
+  ],
+  10000,
+)
+await titleCard(
+  'How AI helped',
+  [
+    'Claude Code wrote most of the code; I decided scope, reviewed and tested everything',
+    'Faster: boilerplate across files, unfamiliar libraries, turning rules into tests',
+    'Caught and fixed: lost-update risk, a dark-mode bug, an email leak, slow live queries',
+    'Verified with 48 API tests, 36 browser tests, accessibility scans and screenshots',
+  ],
+  10000,
 )
 await titleCard('Thank you', ['github.com/ab8uu/ajaia-docs', 'ajaia-docs-ten-jet.vercel.app'], 4000)
 
