@@ -7,7 +7,7 @@
 | Setup and run instructions | [README.md](README.md) |
 | Architecture note | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | AI workflow note | [AI_WORKFLOW.md](AI_WORKFLOW.md) |
-| Walkthrough video | [VIDEO_URL.txt](VIDEO_URL.txt) |
+| Walkthrough video | [VIDEO_URL.txt](VIDEO_URL.txt) (3 min, captioned walkthrough of the live app) |
 | Screenshots | [screenshots/](screenshots/) |
 
 ## Test accounts

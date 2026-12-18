@@ -1,0 +1,8 @@
+Walkthrough video (3 minutes, captioned, no narration):
+PASTE_THE_YOUTUBE_OR_LOOM_LINK_HERE
+
+It was recorded on the live app with a script (video/record.mjs), with on-screen
+captions explaining each step: creating and formatting a document, autosave and
+reload, sharing as viewer and editor, version history, file import, stars and search,
+Markdown download, the viewer's read-only view and "Make a copy", editing as Bob,
+and the settings page.
