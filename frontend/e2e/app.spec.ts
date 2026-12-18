@@ -59,7 +59,7 @@ test.describe('accessibility (WCAG 2.2 A and AA, axe-core)', () => {
       await expectAccessible(page, 'documents page')
 
       // A document with headings, bold, italic, underline and a list: checks text contrast too.
-      await page.getByRole('link', { name: /Welcome to Ajaia Docs/ }).click()
+      await page.getByRole('list', { name: 'Documents' }).getByRole('link', { name: /Welcome to Ajaia Docs/ }).click()
       await expect(page.getByLabel('Document content').locator('h1')).toBeVisible()
       await expectAccessible(page, 'document with content')
 
@@ -90,7 +90,7 @@ test('pages load quickly and the editor code is only loaded when needed', async 
 
   await signInAs(page, 'Alice Khan')
   const opened = Date.now()
-  await page.getByRole('link', { name: /Welcome to Ajaia Docs/ }).click()
+  await page.getByRole('list', { name: 'Documents' }).getByRole('link', { name: /Welcome to Ajaia Docs/ }).click()
   await expect(page.getByLabel('Document content').locator('h1')).toBeVisible()
   expect(Date.now() - opened).toBeLessThan(3000)
   expect(scripts.some((s) => s.includes('EditorPage'))).toBe(true)

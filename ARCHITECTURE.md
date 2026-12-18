@@ -18,8 +18,8 @@ The brief asks for depth in a few areas over shallow coverage. I chose:
 | Editor | TipTap (ProseMirror) | Mature rich-text engine; building one by hand is not a good use of a 6-hour timebox |
 | Frontend | React, TypeScript, Vite, Tailwind | Fast to build, typed API client |
 | Backend | FastAPI, SQLAlchemy | Validation through Pydantic, simple dependency-based auth |
-| Storage | SQLite locally, Postgres in production | Zero setup for reviewers locally; a real database when deployed (Render's free tier has no persistent disk) |
-| Deploy | One Docker service on Render + Neon Postgres | FastAPI serves the built frontend: one URL, no CORS, free |
+| Storage | SQLite locally, Postgres (Neon) in production | Zero setup locally; a real managed database when deployed (serverless hosts have no persistent disk) |
+| Deploy | Vercel (free) + Neon Postgres, same region | FastAPI serves the built frontend: one URL, no CORS, free. A Dockerfile is kept for container hosts |
 
 ## Database
 
@@ -31,6 +31,23 @@ Three tables, created on first start (SQLite file locally, PostgreSQL in product
 | `users` | id, email (unique), name, password_hash | Seeded demo accounts |
 | `documents` | id, owner_id → users, title, content (HTML), version, created_at, updated_at | `version` drives conflict detection |
 | `document_shares` | id, document_id → documents, user_id → users, role (`viewer` / `editor`) | Unique per document and user; deleted with the document |
+| `document_versions` | id, document_id, author_id, title, content, reason, created_at, updated_at | Version history; at most 50 per document |
+| `document_stars` | id, document_id, user_id | A user's personal bookmarks |
+
+`users` also has `preferences` (JSON text: editor font, page width, spell check) and
+`documents` has `last_edited_by_id`. Both were added after the first release; start-up
+adds them in place, so the live database kept its data (tested against an old schema).
+
+**Version history.** Autosave runs about once a second while typing, so a snapshot per
+save would be useless noise. Saves by the same person within 10 minutes update one
+snapshot; a different person, a gap, a restore or a copy starts a new one. Restoring
+writes a new "restored" entry rather than deleting anything, needs edit access, and uses
+the same version check as saving, so it cannot silently overwrite someone's newer work.
+
+**Accounts.** Anyone can create an account. The three demo accounts cannot change their
+password (every reviewer shares them). The share box only suggests the demo accounts and
+people you already work with, never the full user list, which would expose every
+registered email.
 
 The document list loads owners with one extra query (`selectinload`) rather than one per
 row. Timestamps are stored in UTC and always sent with a time zone.

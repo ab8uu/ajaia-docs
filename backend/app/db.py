@@ -18,8 +18,10 @@ def make_engine(url: str):
         # FastAPI runs sync endpoints in a thread pool.
         kwargs["connect_args"] = {"check_same_thread": False}
     else:
-        # Free Postgres tiers drop idle connections; check before use.
-        kwargs["pool_pre_ping"] = True
+        # Free Postgres tiers close idle connections. Recycling them after 4 minutes
+        # avoids using a dead one without "pre-ping", which costs an extra round trip
+        # to the database on every request.
+        kwargs["pool_recycle"] = 240
     return create_engine(url, **kwargs)
 
 

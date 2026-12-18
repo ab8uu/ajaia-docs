@@ -37,4 +37,4 @@ select = ["E", "F", "I", "B", "UP", "S"]
 ignore = ["S101"]  # assert is how pytest works
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S105", "S106"]  # demo passwords in tests
+"tests/*" = ["S105", "S106", "S107"]  # demo passwords in tests

@@ -1,24 +1,44 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Highlight } from '@tiptap/extension-highlight'
+import { TaskItem, TaskList } from '@tiptap/extension-list'
 import { Placeholder } from '@tiptap/extension-placeholder'
+import { TextAlign } from '@tiptap/extension-text-align'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import { ArrowLeft, Copy, Download, Ellipsis, Keyboard, RefreshCw, Share2, Trash2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  Copy,
+  Download,
+  Ellipsis,
+  History,
+  Keyboard,
+  Printer,
+  RefreshCw,
+  Share2,
+  Star,
+  Trash2,
+} from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AppLayout } from '../../app/AppLayout'
-import { api, queryKeys } from '../../shared/lib/api'
+import { api, queryKeys, type DocumentDetail, type VersionSummary } from '../../shared/lib/api'
+import { timeAgo } from '../../shared/lib/format'
 import { usePageTitle } from '../../shared/lib/hooks'
 import { Alert } from '../../shared/ui/Alert'
 import { Avatar } from '../../shared/ui/Avatar'
-import { Button } from '../../shared/ui/Button'
+import { Button, IconButton } from '../../shared/ui/Button'
 import { Dialog } from '../../shared/ui/Dialog'
 import { Menu } from '../../shared/ui/Menu'
 import { useToast } from '../../shared/ui/Toast'
+import { useAuth } from '../auth/authContext'
 import { ShareDialog } from '../sharing/ShareDialog'
+import { LinkDialog } from './LinkDialog'
+import { Outline } from './Outline'
 import { SaveStatus } from './SaveStatus'
 import { ShortcutsDialog } from './ShortcutsDialog'
 import { Toolbar } from './Toolbar'
 import { useAutosave } from './useAutosave'
+import { VersionHistoryDialog } from './VersionHistoryDialog'
 
 const WORDS_PER_MINUTE = 230
 
@@ -41,6 +61,9 @@ export default function EditorPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const toast = useToast()
+  const { user } = useAuth()
+  const prefs = user?.preferences
+  const pageWidth = prefs?.width === 'wide' ? 'max-w-[64rem]' : 'max-w-[52rem]'
 
   const doc = useQuery({
     queryKey: queryKeys.document(documentId),
@@ -63,18 +86,30 @@ export default function EditorPage() {
   const [sharing, setSharing] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [showShortcuts, setShowShortcuts] = useState(false)
+  const [showHistory, setShowHistory] = useState(false)
+  const [linkUrl, setLinkUrl] = useState<string | null>(null)
   const [actionError, setActionError] = useState('')
   const autosave = useAutosave(documentId, data?.version)
   usePageTitle(title || data?.title)
 
   const editor = useEditor({
-    extensions: [StarterKit, Placeholder.configure({ placeholder: 'Start writing, or paste text here…' })],
+    extensions: [
+      StarterKit.configure({
+        link: { openOnClick: false, autolink: true, defaultProtocol: 'https', protocols: ['mailto'] },
+      }),
+      Highlight,
+      TaskList,
+      TaskItem.configure({ nested: true }),
+      TextAlign.configure({ types: ['heading', 'paragraph'] }),
+      Placeholder.configure({ placeholder: 'Start writing, or paste text here…' }),
+    ],
     content: '',
     editable: false,
     editorProps: {
       attributes: {
         id: 'document-editor',
-        class: 'prose max-w-none focus:outline-none',
+        class: `prose max-w-none focus:outline-none ${prefs?.font === 'serif' ? 'font-serif' : ''}`,
+        spellcheck: prefs?.spellcheck === false ? 'false' : 'true',
         'aria-label': 'Document content',
         'aria-multiline': 'true',
         role: 'textbox',
@@ -92,19 +127,28 @@ export default function EditorPage() {
     editor.setEditable(data.access !== 'viewer', false)
   }, [editor, data])
 
-  // Ctrl/Cmd+S saves immediately; "?" opens the shortcuts list.
+  function openLinkDialog() {
+    if (!editor) return
+    setLinkUrl((editor.getAttributes('link').href as string | undefined) ?? '')
+  }
+
+  // Ctrl/Cmd+S saves immediately, Ctrl/Cmd+K adds a link, "?" opens the shortcuts list.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+      const mod = event.ctrlKey || event.metaKey
+      if (mod && event.key.toLowerCase() === 's') {
         event.preventDefault()
         if (canEdit) void autosave.saveNow()
+      } else if (mod && event.key.toLowerCase() === 'k' && canEdit && editor?.isFocused) {
+        event.preventDefault()
+        setLinkUrl((editor.getAttributes('link').href as string | undefined) ?? '')
       } else if (event.key === '?' && !(event.target as HTMLElement).closest('input, textarea, [contenteditable="true"]')) {
         setShowShortcuts(true)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [autosave, canEdit])
+  }, [autosave, canEdit, editor])
 
   const shares = useQuery({
     queryKey: queryKeys.shares(documentId),
@@ -133,6 +177,35 @@ export default function EditorPage() {
     },
     onError: (err: Error) => setActionError(err.message),
   })
+
+  const star = useMutation({
+    mutationFn: (starred: boolean) => api.setStarred(documentId, starred),
+    onMutate: (starred) => {
+      queryClient.setQueryData<DocumentDetail>(queryKeys.document(documentId), (d) => d && { ...d, starred })
+    },
+    onSuccess: (_r, starred) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.documents, exact: true })
+      toast(starred ? 'Added to starred' : 'Removed from starred')
+    },
+    onError: (err: Error, starred) => {
+      queryClient.setQueryData<DocumentDetail>(queryKeys.document(documentId), (d) => d && { ...d, starred: !starred })
+      setActionError(err.message)
+    },
+  })
+
+  async function restoreVersion(version: VersionSummary) {
+    // Save anything still pending first, so the restore is based on the latest version.
+    await autosave.saveNow()
+    const restored = await api.restoreVersion(documentId, version.id, autosave.currentVersion())
+    queryClient.setQueryData(queryKeys.document(documentId), restored)
+    editor?.commands.setContent(restored.content, { emitUpdate: false })
+    lastTitle.current = null
+    setTitleDraft(null)
+    void queryClient.invalidateQueries({ queryKey: queryKeys.documents, exact: true })
+    void queryClient.invalidateQueries({ queryKey: queryKeys.versions(documentId) })
+    setShowHistory(false)
+    toast('Version restored')
+  }
 
   function onTitleChange(value: string) {
     setTitleDraft(value)
@@ -164,12 +237,20 @@ export default function EditorPage() {
       icon: <Download size={16} aria-hidden />,
       onSelect: () => void api.exportMarkdown(documentId, title).catch((e: Error) => setActionError(e.message)),
     },
+    { label: 'Print or save as PDF', icon: <Printer size={16} aria-hidden />, onSelect: () => window.print() },
     { label: 'Keyboard shortcuts', icon: <Keyboard size={16} aria-hidden />, onSelect: () => setShowShortcuts(true) },
     ...(data?.access === 'owner'
       ? [{ label: 'Delete', icon: <Trash2 size={16} aria-hidden />, onSelect: () => setConfirmDelete(true), danger: true }]
       : []),
   ]
   const collaborators = shares.data ?? []
+  // After a save in this session, "you, just now"; otherwise what the server last recorded.
+  const edited = autosave.lastSavedAt
+    ? { name: 'you', at: autosave.lastSavedAt.toISOString() }
+    : data && {
+        name: data.last_edited_by ? (data.last_edited_by.id === user?.id ? 'you' : data.last_edited_by.name) : '',
+        at: data.updated_at,
+      }
 
   return (
     <AppLayout
@@ -202,18 +283,40 @@ export default function EditorPage() {
     >
       <main id="main" className="flex-1">
         {data && (
-          <div className="mx-auto flex max-w-[52rem] flex-wrap items-center gap-3 px-4 pt-6 sm:px-6">
-            <p className="text-muted flex items-center gap-2 text-sm">
+          <div className={`no-print mx-auto flex ${pageWidth} flex-wrap items-center gap-3 px-4 pt-6 sm:px-6`}>
+            <p className="text-muted flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
               <Avatar name={data.owner.name} size={22} />
               {data.access === 'owner' ? 'You own this document' : `Owned by ${data.owner.name}`}
+              {edited && (
+                <span className="text-faint">
+                  · Edited {timeAgo(edited.at)}
+                  {edited.name && ` by ${edited.name}`}
+                </span>
+              )}
             </p>
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex items-center gap-1.5">
               {collaborators.length > 0 && (
                 <span className="mr-1 flex -space-x-2" aria-label={`Shared with ${collaborators.map((s) => s.user.name).join(', ')}`} role="img">
                   {collaborators.slice(0, 4).map((s) => (
                     <Avatar key={s.user.id} name={s.user.name} size={26} ring />
                   ))}
                 </span>
+              )}
+              <IconButton
+                label="Star"
+                aria-pressed={data.starred}
+                title={data.starred ? 'Remove from starred' : 'Add to starred'}
+                icon={<Star size={17} aria-hidden fill={data.starred ? 'currentColor' : 'none'} />}
+                className={data.starred ? 'text-warn' : ''}
+                onClick={() => star.mutate(!data.starred)}
+              />
+              {canEdit && (
+                <IconButton
+                  label="Version history"
+                  title="Version history"
+                  icon={<History size={17} aria-hidden />}
+                  onClick={() => setShowHistory(true)}
+                />
               )}
               {data.access === 'owner' && (
                 <Button variant="accent" size="sm" icon={<Share2 size={15} aria-hidden />} onClick={() => setSharing(true)}>
@@ -225,7 +328,7 @@ export default function EditorPage() {
           </div>
         )}
 
-        <div className="mx-auto max-w-[52rem] space-y-3 px-4 pt-4 sm:px-6">
+        <div className={`no-print mx-auto ${pageWidth} space-y-3 px-4 pt-4 sm:px-6`}>
           {autosave.state === 'conflict' && (
             <Alert
               tone="warning"
@@ -252,12 +355,19 @@ export default function EditorPage() {
           )}
           {canEdit && editor && (
             <div className="sticky top-16 z-10">
-              <Toolbar editor={editor} />
+              <Toolbar editor={editor} actions={{ editLink: openLinkDialog }} />
             </div>
           )}
         </div>
 
-        <div className="mx-auto max-w-[52rem] px-4 pt-4 pb-6 sm:px-6">
+        <div className={`relative mx-auto ${pageWidth} px-4 pt-4 pb-6 sm:px-6`}>
+          {editor && data && (
+            <aside className="no-print absolute top-4 right-full bottom-0 hidden w-52 2xl:block">
+              <div className="sticky top-32">
+                <Outline editor={editor} />
+              </div>
+            </aside>
+          )}
           {doc.isPending ? (
             <p role="status" className="text-muted py-20 text-center text-sm">
               Loading document…
@@ -271,7 +381,7 @@ export default function EditorPage() {
             </article>
           )}
           {data && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="no-print mt-3 flex flex-wrap items-center justify-between gap-2">
               <DocumentStats editor={editor} />
               <span className="md:hidden">
                 <SaveStatus state={canEdit ? autosave.state : 'readonly'} />
@@ -292,6 +402,30 @@ export default function EditorPage() {
         <ShareDialog documentId={documentId} documentTitle={title} open={sharing} onClose={() => setSharing(false)} />
       )}
       <ShortcutsDialog open={showShortcuts} onClose={() => setShowShortcuts(false)} />
+      {canEdit && (
+        <VersionHistoryDialog
+          documentId={documentId}
+          open={showHistory}
+          onClose={() => setShowHistory(false)}
+          onRestore={restoreVersion}
+        />
+      )}
+      <LinkDialog
+        open={linkUrl !== null}
+        initialUrl={linkUrl ?? ''}
+        onClose={() => {
+          setLinkUrl(null)
+          editor?.commands.focus()
+        }}
+        onSave={(url) => {
+          setLinkUrl(null)
+          editor?.chain().focus().extendMarkRange('link').setLink({ href: url }).run()
+        }}
+        onRemove={() => {
+          setLinkUrl(null)
+          editor?.chain().focus().extendMarkRange('link').unsetLink().run()
+        }}
+      />
       <Dialog
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}

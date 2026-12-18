@@ -1,7 +1,13 @@
 import type { Editor } from '@tiptap/react'
 import { useEditorState } from '@tiptap/react'
 import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
   Bold,
+  Highlighter,
+  Link2,
+  ListChecks,
   Heading1,
   Heading2,
   Italic,
@@ -17,10 +23,15 @@ import {
 } from 'lucide-react'
 import { Fragment, useRef, useState, type KeyboardEvent } from 'react'
 
+export interface ToolbarActions {
+  /** Opens the dialog for adding or editing a link. */
+  editLink: () => void
+}
+
 interface Tool {
   label: string
   icon: LucideIcon
-  run: (e: Editor) => void
+  run: (e: Editor, actions: ToolbarActions) => void
   isActive?: (e: Editor) => boolean
   canRun?: (e: Editor) => boolean
 }
@@ -40,11 +51,19 @@ const GROUPS: Tool[][] = [
     { label: 'Italic (Ctrl+I)', icon: Italic, run: (e) => e.chain().focus().toggleItalic().run(), isActive: (e) => e.isActive('italic') },
     { label: 'Underline (Ctrl+U)', icon: Underline, run: (e) => e.chain().focus().toggleUnderline().run(), isActive: (e) => e.isActive('underline') },
     { label: 'Strikethrough', icon: Strikethrough, run: (e) => e.chain().focus().toggleStrike().run(), isActive: (e) => e.isActive('strike') },
+    { label: 'Highlight', icon: Highlighter, run: (e) => e.chain().focus().toggleHighlight().run(), isActive: (e) => e.isActive('highlight') },
+    { label: 'Link (Ctrl+K)', icon: Link2, run: (_e, actions) => actions.editLink(), isActive: (e) => e.isActive('link') },
   ],
   [
     { label: 'Bulleted list', icon: List, run: (e) => e.chain().focus().toggleBulletList().run(), isActive: (e) => e.isActive('bulletList') },
     { label: 'Numbered list', icon: ListOrdered, run: (e) => e.chain().focus().toggleOrderedList().run(), isActive: (e) => e.isActive('orderedList') },
+    { label: 'Checklist', icon: ListChecks, run: (e) => e.chain().focus().toggleTaskList().run(), isActive: (e) => e.isActive('taskList') },
     { label: 'Quote', icon: Quote, run: (e) => e.chain().focus().toggleBlockquote().run(), isActive: (e) => e.isActive('blockquote') },
+  ],
+  [
+    { label: 'Align left', icon: AlignLeft, run: (e) => e.chain().focus().setTextAlign('left').run(), isActive: (e) => e.isActive({ textAlign: 'left' }) },
+    { label: 'Align centre', icon: AlignCenter, run: (e) => e.chain().focus().setTextAlign('center').run(), isActive: (e) => e.isActive({ textAlign: 'center' }) },
+    { label: 'Align right', icon: AlignRight, run: (e) => e.chain().focus().setTextAlign('right').run(), isActive: (e) => e.isActive({ textAlign: 'right' }) },
   ],
 ]
 const TOOLS = GROUPS.flat()
@@ -54,7 +73,7 @@ const GROUP_START = GROUPS.map((_, g) => GROUPS.slice(0, g).reduce((n, group) =>
  * Formatting toolbar following the WAI-ARIA "toolbar" pattern: one Tab stop,
  * arrow keys move between buttons, toggle buttons expose aria-pressed.
  */
-export function Toolbar({ editor }: { editor: Editor }) {
+export function Toolbar({ editor, actions }: { editor: Editor; actions: ToolbarActions }) {
   const [focused, setFocused] = useState(0)
   const refs = useRef<(HTMLButtonElement | null)[]>([])
 
@@ -107,7 +126,7 @@ export function Toolbar({ editor }: { editor: Editor }) {
                 tabIndex={i === focused ? 0 : -1}
                 onFocus={() => setFocused(i)}
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => tool.run(editor)}
+                onClick={() => tool.run(editor, actions)}
                 className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors disabled:opacity-35 ${
                   active ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-raised hover:text-ink'
                 }`}

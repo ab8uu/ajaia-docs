@@ -29,23 +29,52 @@ export function useFocusOnMount<T extends HTMLElement>() {
 }
 
 type Theme = 'light' | 'dark'
+export type ThemeChoice = Theme | 'system'
 const THEME_KEY = 'ajaia-docs-theme'
+const THEME_EVENT = 'ajaia:theme'
+const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)')
 
-function systemTheme(): Theme {
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+function readChoice(): ThemeChoice {
+  const saved = localStorage.getItem(THEME_KEY)
+  return saved === 'light' || saved === 'dark' ? saved : 'system'
 }
 
-/** Light/dark theme: follows the system until the user chooses. */
-export function useTheme(): [Theme, () => void] {
-  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem(THEME_KEY) as Theme | null) ?? systemTheme())
+function resolve(choice: ThemeChoice): Theme {
+  if (choice !== 'system') return choice
+  return darkQuery().matches ? 'dark' : 'light'
+}
+
+/**
+ * Light, dark or "match the system". The choice is kept in this browser and
+ * shared by every component using the hook (header toggle and settings page).
+ */
+export function useTheme() {
+  const [choice, setChoiceState] = useState<ThemeChoice>(readChoice)
+  const [systemDark, setSystemDark] = useState(() => darkQuery().matches)
+  const theme: Theme = choice === 'system' ? (systemDark ? 'dark' : 'light') : choice
+
   useEffect(() => {
     document.documentElement.dataset.theme = theme
   }, [theme])
-  const toggle = () =>
-    setTheme((current) => {
-      const next = current === 'dark' ? 'light' : 'dark'
-      localStorage.setItem(THEME_KEY, next)
-      return next
-    })
-  return [theme, toggle]
+
+  useEffect(() => {
+    const media = darkQuery()
+    const onSystem = () => setSystemDark(media.matches)
+    const onChoice = () => setChoiceState(readChoice())
+    media.addEventListener('change', onSystem)
+    window.addEventListener(THEME_EVENT, onChoice)
+    return () => {
+      media.removeEventListener('change', onSystem)
+      window.removeEventListener(THEME_EVENT, onChoice)
+    }
+  }, [])
+
+  const setChoice = (next: ThemeChoice) => {
+    if (next === 'system') localStorage.removeItem(THEME_KEY)
+    else localStorage.setItem(THEME_KEY, next)
+    window.dispatchEvent(new Event(THEME_EVENT))
+  }
+  const toggle = () => setChoice(resolve(choice) === 'dark' ? 'light' : 'dark')
+
+  return { theme, choice, setChoice, toggle }
 }

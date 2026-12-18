@@ -22,9 +22,11 @@ const HIGHLIGHTS = [
 ]
 
 export default function LoginPage() {
-  usePageTitle('Sign in')
-  const { signIn } = useAuth()
+  const [mode, setMode] = useState<'signin' | 'register'>('signin')
+  usePageTitle(mode === 'signin' ? 'Sign in' : 'Create account')
+  const { signIn, register } = useAuth()
   const heading = useFocusOnMount<HTMLHeadingElement>()
+  const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -41,9 +43,31 @@ export default function LoginPage() {
     }
   }
 
+  async function createAccount() {
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters.')
+      return
+    }
+    setBusy(email.trim())
+    setError('')
+    try {
+      await register(name.trim(), email.trim(), password)
+    } catch (err) {
+      setError((err as Error).message)
+      setBusy(null)
+    }
+  }
+
   function onSubmit(event: FormEvent) {
     event.preventDefault()
-    void submit(email.trim(), password)
+    if (mode === 'register') void createAccount()
+    else void submit(email.trim(), password)
+  }
+
+  function switchMode() {
+    setMode((m) => (m === 'signin' ? 'register' : 'signin'))
+    setError('')
+    heading.current?.focus()
   }
 
   return (
@@ -79,11 +103,25 @@ export default function LoginPage() {
             <Logo />
           </div>
           <h1 ref={heading} tabIndex={-1} className="font-display mt-8 text-2xl font-semibold outline-none lg:mt-0">
-            Sign in
+            {mode === 'signin' ? 'Sign in' : 'Create account'}
           </h1>
-          <p className="text-muted mt-1 text-sm">Welcome back. Pick up where your team left off.</p>
+          <p className="text-muted mt-1 text-sm">
+            {mode === 'signin'
+              ? 'Welcome back. Pick up where your team left off.'
+              : 'Your own account: change your password and settings, and be shared with.'}
+          </p>
 
           <form onSubmit={onSubmit} className="mt-7 space-y-4" noValidate={false}>
+            {mode === 'register' && (
+              <TextField
+                label="Full name"
+                autoComplete="name"
+                required
+                maxLength={100}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            )}
             <TextField
               label="Email"
               type="email"
@@ -95,7 +133,8 @@ export default function LoginPage() {
             <TextField
               label="Password"
               type="password"
-              autoComplete="current-password"
+              autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+              hint={mode === 'register' ? 'At least 8 characters.' : undefined}
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -106,9 +145,15 @@ export default function LoginPage() {
               </Alert>
             )}
             <Button type="submit" variant="primary" className="w-full" loading={busy === email.trim()}>
-              Sign in
+              {mode === 'signin' ? 'Sign in' : 'Create account'}
             </Button>
           </form>
+          <p className="text-muted mt-4 text-center text-sm">
+            {mode === 'signin' ? 'New here? ' : 'Already have an account? '}
+            <button type="button" onClick={switchMode} className="text-accent font-medium hover:underline">
+              {mode === 'signin' ? 'Create an account' : 'Sign in instead'}
+            </button>
+          </p>
 
           <section aria-labelledby="demo-heading" className="border-line mt-10 border-t pt-6">
             <h2 id="demo-heading" className="text-sm font-semibold">

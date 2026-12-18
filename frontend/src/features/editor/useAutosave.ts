@@ -103,5 +103,8 @@ export function useAutosave(documentId: number, initialVersion: number | undefin
     }
   }, [saveNow])
 
-  return { state, error, lastSavedAt, queue, saveNow }
+  // The server version this editor last saved or loaded, for actions like restore.
+  const currentVersion = useCallback(() => version.current, [])
+
+  return { state, error, lastSavedAt, queue, saveNow, currentVersion }
 }

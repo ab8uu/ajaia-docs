@@ -58,15 +58,15 @@ test.describe('document editing', () => {
     await expect(saveStatus(page)).toHaveText('All changes saved')
 
     await page.getByRole('link', { name: 'Back to documents' }).click()
-    await expect(page.getByRole('link', { name: new RegExp(title) })).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Documents' }).getByRole('link', { name: new RegExp(title) })).toBeVisible()
 
     // Reopen, edit again, leave, reopen: the newest text must load and saving must not conflict.
-    await page.getByRole('link', { name: new RegExp(title) }).click()
+    await page.getByRole('list', { name: 'Documents' }).getByRole('link', { name: new RegExp(title) }).click()
     await expect(page.getByLabel('Document content')).toContainText('First version')
     await typeInEditor(page, ' and second')
     await expect(saveStatus(page)).toHaveText('All changes saved')
     await page.getByRole('link', { name: 'Back to documents' }).click()
-    await page.getByRole('link', { name: new RegExp(title) }).click()
+    await page.getByRole('list', { name: 'Documents' }).getByRole('link', { name: new RegExp(title) }).click()
     await expect(page.getByLabel('Document content')).toContainText('First version and second')
     await typeInEditor(page, '!')
     await expect(saveStatus(page)).toHaveText('All changes saved')
@@ -117,8 +117,8 @@ test.describe('document editing', () => {
     await page.getByRole('menuitem', { name: 'Delete' }).click()
     await confirm.getByRole('button', { name: 'Delete document' }).click()
     await expect(page.getByRole('heading', { name: 'Documents', level: 1 })).toBeVisible()
-    await expect(page.getByRole('link', { name: new RegExp(`Copy of ${title}`) })).toHaveCount(0)
-    await expect(page.getByRole('link', { name: new RegExp(title) })).toHaveCount(1)
+    await expect(page.getByRole('list', { name: 'Documents' }).getByRole('link', { name: new RegExp(`Copy of ${title}`) })).toHaveCount(0)
+    await expect(page.getByRole('list', { name: 'Documents' }).getByRole('link', { name: new RegExp(title) })).toHaveCount(1)
   })
 
   test('keyboard: toolbar arrow keys, menu, and the shortcuts dialog', async ({ page }) => {
@@ -126,7 +126,7 @@ test.describe('document editing', () => {
     const toolbar = page.getByRole('toolbar', { name: 'Formatting' })
     await toolbar.getByRole('button').first().focus()
     await page.keyboard.press('End')
-    await expect(toolbar.getByRole('button', { name: 'Quote' })).toBeFocused()
+    await expect(toolbar.getByRole('button', { name: 'Align right' })).toBeFocused()
     await page.keyboard.press('ArrowRight')
     await expect(toolbar.getByRole('button').first()).toBeFocused()
 

@@ -1,4 +1,4 @@
-import { LogOut, Moon, Sun } from 'lucide-react'
+import { LogOut, Moon, Settings, Sun } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../features/auth/authContext'
@@ -11,7 +11,7 @@ import { Logo } from '../shared/ui/Logo'
 export function AppLayout({ center, children }: { center?: ReactNode; children: ReactNode }) {
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
-  const [theme, toggleTheme] = useTheme()
+  const { theme, toggle: toggleTheme } = useTheme()
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -27,13 +27,19 @@ export function AppLayout({ center, children }: { center?: ReactNode; children: 
         />
         {user && (
           <div className="flex items-center gap-2">
-            <span className="hidden items-center gap-2 text-sm sm:flex">
+            <Link
+              to="/settings"
+              title="Account settings"
+              className="hover:bg-raised flex items-center gap-2 rounded-lg py-1 pr-2 pl-1 text-sm"
+            >
               <Avatar name={user.name} size={28} />
-              <span className="text-muted">
+              <span className="text-muted hidden sm:inline">
                 <span className="sr-only">Signed in as </span>
                 {user.name}
               </span>
-            </span>
+              <span className="sr-only">, account settings</span>
+              <Settings size={15} aria-hidden className="text-faint hidden sm:block" />
+            </Link>
             <IconButton
               label="Sign out"
               icon={<LogOut size={17} aria-hidden />}

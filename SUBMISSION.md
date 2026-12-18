@@ -2,8 +2,8 @@
 
 | Item | Where |
 |------|-------|
-| Live app | _LIVE_URL_ |
-| Source code | this folder (also on GitHub: _REPO_URL_) |
+| Live app | https://ajaia-docs-ten-jet.vercel.app |
+| Source code | this folder (also on GitHub: https://github.com/ab8uu/ajaia-docs) |
 | Setup and run instructions | [README.md](README.md) |
 | Architecture note | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | AI workflow note | [AI_WORKFLOW.md](AI_WORKFLOW.md) |
@@ -25,17 +25,19 @@ documents; bold, italic, underline, strikethrough, H1/H2, bulleted and numbered 
 quotes; import of `.txt`, `.md` and `.docx` (button or drag and drop); sharing as viewer
 or editor, changing roles and removing access; owned and shared documents marked and
 filterable; search; make a copy; Markdown download; dark mode; persistence in a
-PostgreSQL database; protection against conflicting edits; WCAG 2.2 AA accessibility.
+PostgreSQL database; protection against conflicting edits; WCAG 2.2 AA accessibility;
+version history with restore; stars; templates; checklists, highlight, links, alignment
+and an outline; print to PDF; sign-up; and a settings page (name, password, editor
+preferences saved to the account, theme).
 
 **Deliberately not built:** real-time co-editing, sign-up and password reset, images and
 attachments, PDF import (reasons in ARCHITECTURE.md).
 
-**Next, with another 2–4 hours:** version history with restore, comments on selected
-text, and live "who is viewing" presence.
+**Next, with another 2–4 hours:** comments on selected text, live "who is viewing" presence, and real-time co-editing (Yjs).
 
 ## Tests
 
-- `backend/tests`: 19 pytest API tests
-- `frontend/e2e`: 21 Playwright browser tests covering every feature, plus axe-core
+- `backend/tests`: 39 pytest API tests
+- `frontend/e2e`: 35 Playwright browser tests covering every feature, plus axe-core
   WCAG 2.2 AA scans of every screen in light and dark mode
 - `.github/workflows/ci.yml`: lint, type check, API tests and browser tests on every push

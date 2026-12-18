@@ -7,6 +7,7 @@ that enters storage (editor saves and imported files) passes through
 
 import html
 import io
+import re
 from pathlib import PurePath
 
 import mammoth
@@ -35,6 +36,20 @@ ALLOWED_TAGS = {
     "code",
     "pre",
     "hr",
+    "mark",
+    "a",
+}
+
+# Attributes the editor produces: links, checklists (TipTap task lists) and
+# text alignment. Style is limited to text-align by `filter_style_properties`.
+ALLOWED_ATTRIBUTES = {
+    "a": {"href"},
+    "ul": {"data-type"},
+    "li": {"data-type", "data-checked"},
+    "p": {"style"},
+    "h1": {"style"},
+    "h2": {"style"},
+    "h3": {"style"},
 }
 
 
@@ -43,7 +58,14 @@ class UnsupportedFileError(ValueError):
 
 
 def sanitize_html(raw: str) -> str:
-    return nh3.clean(raw, tags=ALLOWED_TAGS, attributes={})
+    return nh3.clean(
+        raw,
+        tags=ALLOWED_TAGS,
+        attributes=ALLOWED_ATTRIBUTES,
+        filter_style_properties={"text-align"},
+        url_schemes={"http", "https", "mailto"},
+        link_rel="noopener noreferrer nofollow",
+    )
 
 
 def _text_to_html(text: str) -> str:
@@ -90,5 +112,15 @@ def import_file(filename: str, data: bytes) -> tuple[str, str]:
     return title, sanitize_html(body) or "<p></p>"
 
 
+# The editor wraps each list item's text in <p>; unwrap single paragraphs so
+# items export as "- item" rather than a bullet followed by a separate paragraph.
+_LIST_ITEM_PARAGRAPH = re.compile(r"(<li[^>]*>)<p>((?:(?!</?p>).)*)</p>(</li>)", re.S)
+
+
 def html_to_markdown(content: str) -> str:
+    content = _LIST_ITEM_PARAGRAPH.sub(r"\1\2\3", content)
+    # Checklist items become GitHub-style "[ ]" / "[x]" items.
+    content = content.replace('data-checked="true">', 'data-checked="true">[x] ').replace(
+        'data-checked="false">', 'data-checked="false">[ ] '
+    )
     return markdownify(content, heading_style="ATX", bullets="-").strip() + "\n"

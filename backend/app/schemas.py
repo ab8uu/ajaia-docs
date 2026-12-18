@@ -34,9 +34,78 @@ class UserOut(BaseModel):
     name: str
 
 
+class Preferences(BaseModel):
+    """Personal editor settings, stored per account so they follow the user between devices."""
+
+    font: Literal["sans", "serif"] = "sans"
+    width: Literal["normal", "wide"] = "normal"
+    spellcheck: bool = True
+
+
+class MeOut(UserOut):
+    """The signed-in user: their own details plus private settings."""
+
+    preferences: Preferences
+    # Demo accounts are shared by every reviewer, so their password cannot be changed.
+    is_demo: bool
+
+
 class LoginResponse(BaseModel):
     token: str
-    user: UserOut
+    user: MeOut
+
+
+def _clean_name(value: str) -> str:
+    value = " ".join(value.split())
+    if not value:
+        raise ValueError("Name cannot be empty.")
+    if len(value) > 100:
+        raise ValueError("Name must be at most 100 characters.")
+    return value
+
+
+def _check_new_password(value: str) -> str:
+    if len(value) < 8:
+        raise ValueError("Password must be at least 8 characters.")
+    if value.strip() != value or not value.strip():
+        raise ValueError("Password cannot start or end with a space.")
+    return value
+
+
+class RegisterRequest(BaseModel):
+    name: str
+    email: Email
+    password: str = Field(max_length=200)
+
+    @field_validator("name")
+    @classmethod
+    def check_name(cls, value: str) -> str:
+        return _clean_name(value)
+
+    @field_validator("password")
+    @classmethod
+    def check_password(cls, value: str) -> str:
+        return _check_new_password(value)
+
+
+class ProfileUpdate(BaseModel):
+    name: str | None = None
+    preferences: Preferences | None = None
+
+    @field_validator("name")
+    @classmethod
+    def check_name(cls, value: str | None) -> str | None:
+        return None if value is None else _clean_name(value)
+
+
+class PasswordChange(BaseModel):
+    current_password: str = Field(min_length=1, max_length=200)
+    new_password: str = Field(max_length=200)
+
+    @field_validator("new_password")
+    @classmethod
+    def check_password(cls, value: str) -> str:
+        return _check_new_password(value)
 
 
 def _clean_title(value: str) -> str:
@@ -48,13 +117,26 @@ def _clean_title(value: str) -> str:
     return value
 
 
+def _check_size(value: str | None) -> str | None:
+    if value is not None and len(value.encode()) > MAX_CONTENT_BYTES:
+        raise ValueError("Document is too large (limit 1 MB).")
+    return value
+
+
 class DocumentCreate(BaseModel):
     title: str = "Untitled document"
+    # Optional starting content, e.g. from a template. Sanitised like every save.
+    content: str | None = None
 
     @field_validator("title")
     @classmethod
     def check_title(cls, value: str) -> str:
         return _clean_title(value)
+
+    @field_validator("content")
+    @classmethod
+    def check_content(cls, value: str | None) -> str | None:
+        return _check_size(value)
 
 
 class DocumentUpdate(BaseModel):
@@ -71,9 +153,7 @@ class DocumentUpdate(BaseModel):
     @field_validator("content")
     @classmethod
     def check_content(cls, value: str | None) -> str | None:
-        if value is not None and len(value.encode()) > MAX_CONTENT_BYTES:
-            raise ValueError("Document is too large (limit 1 MB).")
-        return value
+        return _check_size(value)
 
 
 class DocumentSummary(BaseModel):
@@ -82,6 +162,10 @@ class DocumentSummary(BaseModel):
     owner: UserOut
     access: Access
     updated_at: datetime
+    last_edited_by: UserOut | None = None
+    starred: bool = False
+    # Plain-text start of the document, for previews in the list.
+    snippet: str = ""
 
 
 class DocumentDetail(DocumentSummary):
@@ -102,3 +186,20 @@ class ShareCreate(BaseModel):
 class ShareOut(BaseModel):
     user: UserOut
     role: Literal["viewer", "editor"]
+
+
+class VersionSummary(BaseModel):
+    id: int
+    title: str
+    author: UserOut | None
+    reason: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class VersionDetail(VersionSummary):
+    content: str
+
+
+class RestoreRequest(BaseModel):
+    base_version: int | None = None

@@ -10,12 +10,29 @@ export interface User {
   name: string
 }
 
+export interface Preferences {
+  font: 'sans' | 'serif'
+  width: 'normal' | 'wide'
+  spellcheck: boolean
+}
+
+/** The signed-in user, with private settings. */
+export interface Me extends User {
+  preferences: Preferences
+  /** Shared demo accounts cannot change their password. */
+  is_demo: boolean
+}
+
 export interface DocumentSummary {
   id: number
   title: string
   owner: User
   access: Access
   updated_at: string
+  last_edited_by: User | null
+  starred: boolean
+  /** Plain-text start of the document, for previews. */
+  snippet: string
 }
 
 export interface DocumentDetail extends DocumentSummary {
@@ -26,6 +43,19 @@ export interface DocumentDetail extends DocumentSummary {
 export interface DocumentLists {
   owned: DocumentSummary[]
   shared: DocumentSummary[]
+}
+
+export interface VersionSummary {
+  id: number
+  title: string
+  author: User | null
+  reason: 'edit' | 'created' | 'imported' | 'copied' | 'restored'
+  created_at: string
+  updated_at: string
+}
+
+export interface VersionDetail extends VersionSummary {
+  content: string
 }
 
 export interface Share {
@@ -95,12 +125,19 @@ const json = (method: string, body: unknown): RequestInit => ({ method, body: JS
 
 export const api = {
   login: (email: string, password: string) =>
-    request<{ token: string; user: User }>('/api/auth/login', json('POST', { email, password })),
-  me: () => request<User>('/api/auth/me'),
+    request<{ token: string; user: Me }>('/api/auth/login', json('POST', { email, password })),
+  register: (name: string, email: string, password: string) =>
+    request<{ token: string; user: Me }>('/api/auth/register', json('POST', { name, email, password })),
+  me: () => request<Me>('/api/auth/me'),
+  updateMe: (changes: { name?: string; preferences?: Preferences }) =>
+    request<Me>('/api/auth/me', json('PATCH', changes)),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<void>('/api/auth/password', json('POST', { current_password: currentPassword, new_password: newPassword })),
   users: () => request<User[]>('/api/users'),
 
   listDocuments: () => request<DocumentLists>('/api/documents'),
-  createDocument: (title?: string) => request<DocumentDetail>('/api/documents', json('POST', title ? { title } : {})),
+  createDocument: (start: { title?: string; content?: string } = {}) =>
+    request<DocumentDetail>('/api/documents', json('POST', start)),
   getDocument: (id: number) => request<DocumentDetail>(`/api/documents/${id}`),
   updateDocument: (id: number, changes: { title?: string; content?: string; base_version: number }) =>
     request<DocumentDetail>(`/api/documents/${id}`, json('PATCH', changes)),
@@ -119,6 +156,17 @@ export const api = {
     URL.revokeObjectURL(url)
   },
 
+  setStarred: (id: number, starred: boolean) =>
+    request<void>(`/api/documents/${id}/star`, { method: starred ? 'PUT' : 'DELETE' }),
+
+  listVersions: (id: number) => request<VersionSummary[]>(`/api/documents/${id}/versions`),
+  getVersion: (id: number, versionId: number) => request<VersionDetail>(`/api/documents/${id}/versions/${versionId}`),
+  restoreVersion: (id: number, versionId: number, baseVersion: number) =>
+    request<DocumentDetail>(
+      `/api/documents/${id}/versions/${versionId}/restore`,
+      json('POST', { base_version: baseVersion }),
+    ),
+
   listShares: (id: number) => request<Share[]>(`/api/documents/${id}/shares`),
   share: (id: number, email: string, role: ShareRole) =>
     request<Share>(`/api/documents/${id}/shares`, json('PUT', { email, role })),
@@ -129,5 +177,6 @@ export const queryKeys = {
   documents: ['documents'] as const,
   document: (id: number) => ['documents', id] as const,
   shares: (id: number) => ['documents', id, 'shares'] as const,
+  versions: (id: number) => ['documents', id, 'versions'] as const,
   users: ['users'] as const,
 }

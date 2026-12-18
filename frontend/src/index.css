@@ -114,6 +114,7 @@
     *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
+      animation-delay: 0ms !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
@@ -172,5 +173,187 @@
   }
   dialog.modal[open] {
     animation: var(--animate-rise);
+  }
+}
+
+/*
+ * Colour tints: each document and template gets one, so lists are easy to scan.
+ * Foreground/background pairs meet 4.5:1 contrast in both themes.
+ */
+.tint {
+  background: var(--tint-bg);
+  color: var(--tint-fg);
+}
+.tint-blue {
+  --tint-fg: #1f5fbf;
+  --tint-bg: #e6eefb;
+}
+.tint-green {
+  --tint-fg: #0a6e4f;
+  --tint-bg: #e1f3ea;
+}
+.tint-violet {
+  --tint-fg: #6b3fa0;
+  --tint-bg: #f0e8f8;
+}
+.tint-amber {
+  --tint-fg: #8a5600;
+  --tint-bg: #fbefd6;
+}
+.tint-rose {
+  --tint-fg: #a8304f;
+  --tint-bg: #fbe7ed;
+}
+.tint-teal {
+  --tint-fg: #1d6874;
+  --tint-bg: #def1f3;
+}
+[data-theme='dark'] .tint-blue {
+  --tint-fg: #9cc2ff;
+  --tint-bg: rgb(141 184 255 / 0.14);
+}
+[data-theme='dark'] .tint-green {
+  --tint-fg: #7fe0b4;
+  --tint-bg: rgb(111 220 170 / 0.13);
+}
+[data-theme='dark'] .tint-violet {
+  --tint-fg: #d2b6f6;
+  --tint-bg: rgb(190 150 245 / 0.14);
+}
+[data-theme='dark'] .tint-amber {
+  --tint-fg: #f2c25b;
+  --tint-bg: rgb(242 194 91 / 0.13);
+}
+[data-theme='dark'] .tint-rose {
+  --tint-fg: #ffa3bb;
+  --tint-bg: rgb(255 140 170 / 0.13);
+}
+[data-theme='dark'] .tint-teal {
+  --tint-fg: #82d9e5;
+  --tint-bg: rgb(110 210 225 / 0.13);
+}
+
+/* Soft colour wash behind the page header: decoration only. */
+.hero-glow {
+  background:
+    radial-gradient(60rem 18rem at 0% 0%, rgb(31 95 191 / 0.1), transparent 70%),
+    radial-gradient(40rem 16rem at 100% 0%, rgb(14 138 99 / 0.08), transparent 70%),
+    radial-gradient(30rem 14rem at 60% 0%, rgb(140 80 200 / 0.07), transparent 70%);
+}
+[data-theme='dark'] .hero-glow {
+  background:
+    radial-gradient(60rem 18rem at 0% 0%, rgb(141 184 255 / 0.12), transparent 70%),
+    radial-gradient(40rem 16rem at 100% 0%, rgb(111 220 170 / 0.08), transparent 70%),
+    radial-gradient(30rem 14rem at 60% 0%, rgb(190 150 245 / 0.08), transparent 70%);
+}
+
+/* Lists fade in one item after another (switched off by reduced motion). */
+.stagger > * {
+  animation: var(--animate-rise);
+}
+.stagger > *:nth-child(2) {
+  animation-delay: 30ms;
+}
+.stagger > *:nth-child(3) {
+  animation-delay: 60ms;
+}
+.stagger > *:nth-child(4) {
+  animation-delay: 90ms;
+}
+.stagger > *:nth-child(5) {
+  animation-delay: 120ms;
+}
+.stagger > *:nth-child(n + 6) {
+  animation-delay: 150ms;
+}
+
+/* Editor content added in this release: highlight, links, checklists. */
+.doc-sheet .prose mark {
+  background: #fde68a;
+  color: #111111;
+  border-radius: 0.2em;
+  padding: 0 0.1em;
+}
+.doc-sheet .prose a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.doc-sheet .prose ul[data-type='taskList'] {
+  list-style: none;
+  padding-left: 0.25em;
+}
+.doc-sheet .prose ul[data-type='taskList'] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6em;
+  padding-left: 0;
+}
+.doc-sheet .prose ul[data-type='taskList'] li::marker {
+  content: '';
+}
+.doc-sheet .prose ul[data-type='taskList'] li > label {
+  display: flex;
+  margin-top: 0.1em;
+  flex-shrink: 0;
+}
+/* WCAG 2.5.8: checkboxes are at least 24 x 24 px. */
+.doc-sheet .prose ul[data-type='taskList'] li > label input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+.doc-sheet .prose ul[data-type='taskList'] li > div {
+  flex: 1;
+}
+.doc-sheet .prose ul[data-type='taskList'] li[data-checked='true'] > div {
+  color: var(--color-faint);
+  text-decoration: line-through;
+}
+/* Checklists shown outside the editor (history preview) have no checkbox inputs. */
+.doc-sheet .prose ul[data-type='taskList'] li:not(:has(> label))::before {
+  content: '';
+  flex-shrink: 0;
+  width: 1em;
+  height: 1em;
+  margin-top: 0.35em;
+  border: 1.5px solid var(--color-line-strong);
+  border-radius: 0.25em;
+}
+.doc-sheet .prose ul[data-type='taskList'] li[data-checked='true']:not(:has(> label))::before {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+.doc-sheet .prose ul[data-type='taskList'] li[data-checked='true']:not(:has(> label)) {
+  color: var(--color-faint);
+  text-decoration: line-through;
+}
+/* Outline links jump to headings; leave room for the sticky header. */
+.doc-sheet .prose :is(h1, h2, h3) {
+  scroll-margin-top: 8rem;
+}
+
+/* Print / Save as PDF: just the document, without the app around it. */
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+  }
+  .no-print,
+  header {
+    display: none !important;
+  }
+  .doc-sheet {
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+  .doc-sheet .prose {
+    --tw-prose-body: #111111;
+    --tw-prose-headings: #111111;
+    --tw-prose-bold: #111111;
+    color: #111111;
   }
 }

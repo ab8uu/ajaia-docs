@@ -58,15 +58,29 @@
 - **"5 hours ago" for a document saved just now.** SQLite drops the time zone, so the
   browser read UTC times as local time. The API now always sends times in UTC with a
   zone, with a test.
+- **Deployment.** Render and Hugging Face both turned out to need a card or a paid plan.
+  Moved to Vercel's free plan. The first deploy failed because a custom install command
+  replaced Vercel's Python install; found from the logs, not guessed.
+- **Slow live site.** Each database query took ~670 ms. A `Server-Timing` header showed
+  the time was in the app, not the network: the server ran in the US while the database
+  was in Singapore. Moved the server next to the database and removed an extra
+  round trip per request.
+- **History left behind after delete.** A test showed that deleting a document kept its
+  versions in SQLite (which ignores database cascades by default). The app now deletes
+  them itself, so it works on any database.
+- **Checkboxes too small to tap.** The accessibility scan flagged checklist boxes under
+  WCAG 2.2's 24 px minimum; enlarged.
+- **Every user's email was listed** in the share suggestions once sign-up existed.
+  Limited to demo accounts and existing collaborators, with a test.
 - **Clearing the title brought back an older name** instead of the one just typed. Fixed,
   with a test that also checks an empty title is never saved.
 
 ## How I verified correctness, UX and reliability
 
-- **19 API tests** (pytest) for the riskiest logic: every sharing role, revoking access,
+- **39 API tests** (pytest) for the riskiest logic: every sharing role, revoking access,
   strangers getting 404, forged tokens, stale-save conflicts, sanitising of `<script>`
   and event handlers, each import format, rejected file types, and rate limiting.
-- **21 browser tests** (Playwright) that use the app the way a person would: every
+- **35 browser tests** (Playwright) that use the app the way a person would: every
   formatting option kept after reload, rename, reopen, Ctrl+S, copy, download, delete,
   import by button and by drag and drop, rejected and oversized files, search and
   filters, sharing, changing and removing access, the viewer's read-only view, two people

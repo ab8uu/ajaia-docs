@@ -8,7 +8,7 @@ interface DialogProps {
   description?: string
   children: ReactNode
   footer?: ReactNode
-  size?: 'sm' | 'md'
+  size?: 'sm' | 'md' | 'lg'
 }
 
 /**
@@ -39,7 +39,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
         onClose()
       }}
       onClick={(event) => event.target === ref.current && onClose()}
-      className={`modal bg-surface text-ink shadow-float m-auto w-[calc(100%-2rem)] rounded-2xl p-0 ${size === 'sm' ? 'max-w-md' : 'max-w-lg'}`}
+      className={`modal bg-surface text-ink shadow-float m-auto w-[calc(100%-2rem)] rounded-2xl p-0 ${{ sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-4xl' }[size]}`}
     >
       {open && (
         <div className="p-6">

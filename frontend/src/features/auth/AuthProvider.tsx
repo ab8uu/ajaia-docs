@@ -1,11 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { api, SIGNED_OUT_EVENT, tokenStore, type User } from '../../shared/lib/api'
+import { api, SIGNED_OUT_EVENT, tokenStore, type Me } from '../../shared/lib/api'
 import { AuthContext } from './authContext'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
-  const [user, setUser] = useState<User | null>(null)
+  const [user, setUser] = useState<Me | null>(null)
   const [restoring, setRestoring] = useState(() => Boolean(tokenStore.get()))
 
   // Restore the session after a refresh.
@@ -25,14 +25,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(SIGNED_OUT_EVENT, onSignedOut)
   }, [])
 
-  const signIn = useCallback(
-    async (email: string, password: string) => {
-      const { token, user: signedIn } = await api.login(email, password)
+  const start = useCallback(
+    ({ token, user: signedIn }: { token: string; user: Me }) => {
       queryClient.clear() // never show the previous user's cached documents
       tokenStore.set(token)
       setUser(signedIn)
     },
     [queryClient],
+  )
+  const signIn = useCallback(
+    async (email: string, password: string) => start(await api.login(email, password)),
+    [start],
+  )
+  const register = useCallback(
+    async (name: string, email: string, password: string) => start(await api.register(name, email, password)),
+    [start],
   )
 
   const signOut = useCallback(() => {
@@ -41,5 +48,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
   }, [queryClient])
 
-  return <AuthContext.Provider value={{ user, restoring, signIn, signOut }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ user, restoring, signIn, register, updateUser: setUser, signOut }}>{children}</AuthContext.Provider>
 }

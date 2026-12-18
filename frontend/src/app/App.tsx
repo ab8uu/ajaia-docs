@@ -10,6 +10,7 @@ import { ToastProvider } from '../shared/ui/Toast'
 
 // The editor pulls in TipTap/ProseMirror; load it only when a document is opened.
 const EditorPage = lazy(() => import('../features/editor/EditorPage'))
+const SettingsPage = lazy(() => import('../features/settings/SettingsPage'))
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -43,6 +44,7 @@ function AppRoutes() {
       <Routes>
         <Route path="/" element={<DocumentsPage />} />
         <Route path="/documents/:id" element={<DocumentRoute />} />
+        <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>

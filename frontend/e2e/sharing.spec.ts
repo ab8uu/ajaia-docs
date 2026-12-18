@@ -12,7 +12,7 @@ test('viewer sees the document read-only and can make an editable copy', async (
   await page.getByRole('button', { name: 'Sign out' }).click()
   await signInAs(page, 'Carol Diaz')
   await page.getByRole('radio', { name: 'Shared with me' }).click()
-  const row = page.getByRole('link', { name: new RegExp(title) })
+  const row = page.getByRole('list', { name: 'Documents' }).getByRole('link', { name: new RegExp(title) })
   await expect(row).toContainText('View only')
   await expect(row).toContainText('Alice Khan')
   await row.click()
@@ -38,7 +38,7 @@ test('editor changes are visible to the owner; roles can be changed and access r
   await shareWith(page, 'bob@ajaia.test', 'Can edit')
 
   const bob = await newSession(browser, 'Bob Martin')
-  await bob.getByRole('link', { name: new RegExp(title) }).click()
+  await bob.getByRole('list', { name: 'Documents' }).getByRole('link', { name: new RegExp(title) }).click()
   await expect(bob.getByRole('toolbar', { name: 'Formatting' })).toBeVisible()
   await typeInEditor(bob, 'Edited by Bob')
   await expect(saveStatus(bob)).toHaveText('All changes saved')
