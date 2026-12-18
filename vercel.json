@@ -4,10 +4,10 @@
   "buildCommand": "npm ci --prefix frontend && npm run build --prefix frontend && rm -rf public && cp -r frontend/dist public",
   "functions": {
     "server.py": {
-      "excludeFiles": "{frontend/**,public/**,screenshots/**,backend/tests/**,backend/.venv/**,*.md}"
+      "includeFiles": "public/**",
+      "excludeFiles": "{frontend/**,screenshots/**,backend/tests/**,backend/.venv/**,*.md}"
     }
   },
-  "rewrites": [{ "source": "/((?!api/|assets/).*)", "destination": "/index.html" }],
   "headers": [
     {
       "source": "/assets/(.*)",
