@@ -7,7 +7,7 @@
 | Setup and run instructions | [README.md](README.md) |
 | Architecture note | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | AI workflow note | [AI_WORKFLOW.md](AI_WORKFLOW.md) |
-| Walkthrough video | https://www.loom.com/share/40c565e0da9a4da9a890e6d4ccc0e976 (3 min, captioned) |
+| Walkthrough video | https://www.loom.com/share/b33cc088e9e74c358a7ed6677e0e4eeb (3.5 min, captioned) |
 | Screenshots | [screenshots/](screenshots/) |
 
 ## Test accounts
