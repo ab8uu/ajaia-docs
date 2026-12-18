@@ -12,3 +12,6 @@ playwright-report/
 video/out/
 public/
 .vercel/
+
+.vercel
+.env*
