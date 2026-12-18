@@ -1,0 +1,40 @@
+[project]
+name = "ajaia-docs-backend"
+version = "0.1.0"
+description = "Backend for a lightweight collaborative document editor"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "sqlalchemy>=2.0",
+    "pydantic>=2.9",
+    "python-multipart>=0.0.12",
+    "nh3>=0.2.18",
+    "markdown>=3.7",
+    "mammoth>=1.8",
+    "markdownify>=0.13",
+    "psycopg[binary]>=3.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "httpx>=0.27",
+    "python-docx>=1.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["S101"]  # assert is how pytest works
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106"]  # demo passwords in tests

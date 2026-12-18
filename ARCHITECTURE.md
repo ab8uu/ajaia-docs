@@ -1,0 +1,72 @@
+# Architecture note
+
+## What I prioritised
+
+The brief asks for depth in a few areas over shallow coverage. I chose:
+
+1. **A reliable editing loop.** Create → format → autosave → reload must never lose
+   work or formatting. This is the core of a document product.
+2. **Correct sharing.** Access control is where a "simple" feature becomes a real bug
+   (a viewer who can edit, or a stranger who can read). All rules live in one module
+   and are tested through the API.
+3. **A shippable, testable build.** One URL, seeded accounts, no paid services.
+
+## Stack
+
+| Layer | Choice | Why |
+|-------|--------|-----|
+| Editor | TipTap (ProseMirror) | Mature rich-text engine; building one by hand is not a good use of a 6-hour timebox |
+| Frontend | React, TypeScript, Vite, Tailwind | Fast to build, typed API client |
+| Backend | FastAPI, SQLAlchemy | Validation through Pydantic, simple dependency-based auth |
+| Storage | SQLite locally, Postgres in production | Zero setup for reviewers locally; a real database when deployed (Render's free tier has no persistent disk) |
+| Deploy | One Docker service on Render + Neon Postgres | FastAPI serves the built frontend: one URL, no CORS, free |
+
+## Key decisions
+
+**Content stored as sanitised HTML.** TipTap reads and writes HTML, and the importers
+(Markdown, `.docx` via mammoth) also produce HTML, so there is one format throughout.
+Shared documents render in other people's browsers, so every save and import passes
+through an allow-list sanitiser (`nh3`) limited to the tags the editor can produce.
+Trade-off: TipTap's JSON would be easier for structured features like comments. HTML
+was simpler for import and export within the timebox.
+
+**Permission model.** `owner` (everything), `editor` (read, edit, rename), `viewer`
+(read). People without access get **404, not 403**, so document IDs do not reveal what
+exists. Only owners share, change roles, or delete. The rules sit in `access.py`, and
+every endpoint goes through `load_document(..., need="read" | "edit" | "own")`.
+
+**Concurrent edits.** Each document has a `version` that increases on every save. The
+client sends the version it edited; an older one gets **409 Conflict** and a banner
+offering to load the latest version. Without this, two editors' autosaves silently
+overwrite each other. This is *not* real-time collaboration (see below), but it makes
+the shared-editing model safe.
+
+**Autosave.** Saves are debounced (800 ms) and merged, the status is always visible
+("Saving…", "All changes saved", errors), failed saves are retried on the next edit,
+and closing the tab with unsaved changes asks for confirmation.
+
+**Auth.** Seeded accounts with PBKDF2-hashed passwords and stateless HMAC-signed
+tokens (standard library only). Login is rate limited (10 attempts a minute per IP).
+This shows the intent of real auth without spending the timebox on sign-up, password
+reset or OAuth.
+
+**Operability.** Every response has an `X-Request-ID`, each API request is logged with
+its ID, status and duration, and unexpected errors return a friendly message plus the
+request ID instead of a stack trace.
+
+## What I deliberately left out
+
+| Cut | Why | Next step |
+|-----|-----|-----------|
+| Real-time co-editing (live cursors, merging) | Needs CRDTs (Yjs) and WebSockets: days, not hours | Yjs + `y-prosemirror` over a WebSocket provider |
+| Sign-up, password reset, OAuth | Not the point of the exercise | Hosted identity provider |
+| Attachments, images, tables | Storage and editor scope | Object storage (S3) + TipTap extensions |
+| PDF import | Unreliable text extraction for layout-heavy files | `pdfplumber` with a "best effort" warning |
+| Database migrations | `create_all` is enough for one schema version | Alembic before the first schema change |
+
+## With another 2–4 hours
+
+1. **Version history**: store a snapshot per save batch and allow restore. The
+   `version` column is already in place.
+2. **Comments** on selected text.
+3. Real-time presence ("Bob is viewing") as a first step towards co-editing.
