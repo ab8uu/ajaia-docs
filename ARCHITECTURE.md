@@ -21,6 +21,20 @@ The brief asks for depth in a few areas over shallow coverage. I chose:
 | Storage | SQLite locally, Postgres in production | Zero setup for reviewers locally; a real database when deployed (Render's free tier has no persistent disk) |
 | Deploy | One Docker service on Render + Neon Postgres | FastAPI serves the built frontend: one URL, no CORS, free |
 
+## Database
+
+Three tables, created on first start (SQLite file locally, PostgreSQL in production via
+`DATABASE_URL`):
+
+| Table | Columns | Notes |
+|-------|---------|-------|
+| `users` | id, email (unique), name, password_hash | Seeded demo accounts |
+| `documents` | id, owner_id → users, title, content (HTML), version, created_at, updated_at | `version` drives conflict detection |
+| `document_shares` | id, document_id → documents, user_id → users, role (`viewer` / `editor`) | Unique per document and user; deleted with the document |
+
+The document list loads owners with one extra query (`selectinload`) rather than one per
+row. Timestamps are stored in UTC and always sent with a time zone.
+
 ## Key decisions
 
 **Content stored as sanitised HTML.** TipTap reads and writes HTML, and the importers
@@ -49,6 +63,22 @@ and closing the tab with unsaved changes asks for confirmation.
 tokens (standard library only). Failed sign-ins are rate limited (10 a minute per IP); successful ones are not, so switching demo accounts is never blocked.
 This shows the intent of real auth without spending the timebox on sign-up, password
 reset or OAuth.
+
+**Frontend structure.** Feature folders (`auth`, `documents`, `editor`, `sharing`) on
+top of a small set of shared components, the same layout as my earlier FinBot project.
+Server data goes through React Query; the editor page loads the document once and then
+owns it, so a background refetch can never replace what you are typing.
+
+**Accessibility (WCAG 2.2 AA).** Native `<dialog>` for modals (focus trap and Escape
+for free), the WAI-ARIA toolbar and menu-button patterns (arrow keys, Home/End),
+labels on every control, status messages in live regions, focus moved to the page
+heading after navigation, a skip link, reduced-motion support and 24 px minimum
+targets. Dates and numbers use the browser's locale (`Intl`). axe-core scans every
+screen in both themes in the browser tests.
+
+**Loading speed.** The editor (TipTap, the largest dependency) is a separate bundle that
+loads only when a document is opened. Responses are gzip-compressed, hashed assets are
+cached for a year, and `index.html` is never cached, so a new deploy is picked up at once.
 
 **Operability.** Every response has an `X-Request-ID`, each API request is logged with
 its ID, status and duration, and unexpected errors return a friendly message plus the

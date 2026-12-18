@@ -1,9 +1,9 @@
 import { createContext, useContext } from 'react'
-import type { User } from './api'
+import type { User } from '../../shared/lib/api'
 
 export interface AuthState {
   user: User | null
-  loading: boolean
+  restoring: boolean
   signIn: (email: string, password: string) => Promise<void>
   signOut: () => void
 }

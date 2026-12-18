@@ -23,13 +23,15 @@ All passwords are `demo1234`. The login screen also has one-click buttons.
 
 | Area | What works |
 |------|------------|
-| Documents | Create, rename (click the title), edit, delete, reopen. Autosave about 1 s after you stop typing, with a visible save status |
-| Formatting | Bold, italic, underline, headings (H1, H2), bulleted and numbered lists, undo/redo, keyboard shortcuts |
-| File import | **`.txt`, `.md` and `.docx` (up to 2 MB)** become a new editable document; headings, lists and emphasis are kept. Other types are rejected with a clear message |
-| Sharing | Owner shares by email as **Viewer** or **Editor**, changes roles, removes access. "My documents" and "Shared with me" are listed separately with access badges |
-| Persistence | SQLite locally, Postgres in production. Formatting is stored as sanitised HTML |
-| Safety | Concurrent-edit protection (a stale save gets a clear conflict message instead of overwriting), HTML sanitising, rate limiting of failed sign-ins, request IDs on every response |
-| Stretch | Export a document to Markdown |
+| Documents | Create, rename (click the title), edit, delete (with confirmation), reopen. Autosave about 1 s after you stop typing, **Ctrl+S** to save now, and a save status that is always visible |
+| Formatting | Bold, italic, underline, strikethrough, headings (H1, H2), bulleted and numbered lists, quotes, undo/redo, keyboard shortcuts (press **?** for the list) |
+| File import | **`.txt`, `.md` and `.docx` (up to 2 MB)** become a new editable document, through the button or by **dragging a file onto the page**. Headings, lists and emphasis are kept. Other types and oversized files are rejected with a clear message |
+| Sharing | The owner shares by email as **Viewer** or **Editor**, changes roles and removes access. Documents carry *Owned by me* / *Can edit* / *View only* badges, with filters for **Owned by me** and **Shared with me** |
+| Finding work | Search by title or owner, "last edited" times, word and character count |
+| Convenience | **Make a copy** (a viewer can make their own editable copy), **Download as Markdown**, copy link, light and dark themes |
+| Database | **SQLite** locally (zero setup), **PostgreSQL** in production. Tables: `users`, `documents`, `document_shares` (see ARCHITECTURE.md) |
+| Safety | Concurrent-edit protection (a stale save gets a clear warning instead of overwriting), HTML sanitising, rate limiting of failed sign-ins, request IDs on every response |
+| Accessibility | WCAG 2.2 AA: keyboard operable throughout, visible focus, skip link, screen reader labels and live status messages, contrast checked in both themes by automated axe-core tests |
 
 ## Run locally
 
@@ -56,14 +58,17 @@ Delete the file to reset.
 ## Tests
 
 ```bash
-cd backend && uv run pytest              # 16 API tests: sharing rules, conflicts, import, sanitising
+cd backend && uv run pytest              # 19 API tests: sharing rules, conflicts, import, sanitising
 cd backend && uv run ruff check .        # lint
+cd frontend && npm run lint && npx tsc -b # lint and type check
 
-# Browser tests (needs the app running on port 8000, see above)
+# 21 browser tests: every feature end to end, plus WCAG 2.2 AA scans (axe-core) in
+# light and dark mode. Needs the app running on port 8000 (see above).
 cd frontend && npx playwright install chromium && npx playwright test
+# (or use an installed browser: PW_CHANNEL=msedge npx playwright test)
 ```
 
-GitHub Actions runs all three suites on every push (`.github/workflows/ci.yml`).
+GitHub Actions runs all of these on every push (`.github/workflows/ci.yml`).
 
 ## Configuration
 
@@ -91,10 +96,11 @@ backend/app/
   rate_limit.py, observability.py
 backend/tests/   pytest API tests
 frontend/src/
-  pages/         Login, DocumentList, EditorPage
-  components/    Toolbar, ShareDialog, Header
-  api.ts         typed API client with readable errors
-frontend/e2e/    Playwright browser tests
+  app/           App shell, routing, layout
+  features/      auth, documents (list, import), editor (toolbar, autosave), sharing
+  shared/ui/     Button, TextField, Dialog, Menu, Alert, Toast, Avatar
+  shared/lib/    typed API client, date/number formatting, hooks
+frontend/e2e/    Playwright browser tests and accessibility scans
 ```
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for decisions and trade-offs and

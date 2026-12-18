@@ -48,14 +48,33 @@
   password guessing, so I changed it to count only failed attempts, with a test for each
   behaviour.
 - **Lint findings** (enum style, FastAPI `File()` default) fixed instead of suppressed.
+- **Dark mode hid the document text.** The accessibility scan passed, but only because it
+  checked an empty document. Screenshots showed dark text on the dark page: the typography
+  plugin's colour settings were overriding the theme. Fixed the CSS, and the scan now also
+  checks a document with real content in both themes.
+- **Stale document on reopen.** Edit, go back, reopen: the editor showed the cached older
+  copy, and the next save hit a false conflict. The editor now always fetches a fresh copy
+  when a document is opened. A browser test covers this sequence.
+- **"5 hours ago" for a document saved just now.** SQLite drops the time zone, so the
+  browser read UTC times as local time. The API now always sends times in UTC with a
+  zone, with a test.
+- **Clearing the title brought back an older name** instead of the one just typed. Fixed,
+  with a test that also checks an empty title is never saved.
 
 ## How I verified correctness, UX and reliability
 
-- **16 API tests** (pytest) for the riskiest logic: every sharing role, revoking access,
+- **19 API tests** (pytest) for the riskiest logic: every sharing role, revoking access,
   strangers getting 404, forged tokens, stale-save conflicts, sanitising of `<script>`
   and event handlers, each import format, rejected file types, and rate limiting.
-- **Browser tests** (Playwright): create → format → reload (formatting kept) → share →
-  sign in as the viewer (read-only, no toolbar); Markdown import; rejected file type.
+- **21 browser tests** (Playwright) that use the app the way a person would: every
+  formatting option kept after reload, rename, reopen, Ctrl+S, copy, download, delete,
+  import by button and by drag and drop, rejected and oversized files, search and
+  filters, sharing, changing and removing access, the viewer's read-only view, two people
+  editing at once, sign-in errors, dark mode, and keyboard-only use.
+- **Accessibility**: axe-core scans every screen for WCAG 2.2 A/AA problems in light and
+  dark mode.
+- **Screenshots reviewed by eye** in both themes after each change. This caught the dark
+  mode bug that the automated checks missed.
 - **Manual checks** in the browser of every flow in the walkthrough, including error
   states (empty title, unsupported file, signing in with a wrong password).
 - **Ruff** lint and format checks, and a strict TypeScript build. CI runs all of them.

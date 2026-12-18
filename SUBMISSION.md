@@ -21,10 +21,11 @@ Password for all: `demo1234` (one-click buttons on the login screen)
 ## Status
 
 **Working end to end:** sign in; create, rename, edit, autosave, reopen and delete
-documents; bold, italic, underline, H1/H2, bulleted and numbered lists; import of
-`.txt`, `.md` and `.docx` as new documents; sharing as viewer or editor, changing roles and
-removing access; separate "My documents" and "Shared with me" lists; persistence in
-Postgres; protection against conflicting edits; Markdown export.
+documents; bold, italic, underline, strikethrough, H1/H2, bulleted and numbered lists,
+quotes; import of `.txt`, `.md` and `.docx` (button or drag and drop); sharing as viewer
+or editor, changing roles and removing access; owned and shared documents marked and
+filterable; search; make a copy; Markdown download; dark mode; persistence in a
+PostgreSQL database; protection against conflicting edits; WCAG 2.2 AA accessibility.
 
 **Deliberately not built:** real-time co-editing, sign-up and password reset, images and
 attachments, PDF import (reasons in ARCHITECTURE.md).
@@ -34,6 +35,7 @@ text, and live "who is viewing" presence.
 
 ## Tests
 
-- `backend/tests`: 16 pytest API tests
-- `frontend/e2e`: 3 Playwright browser tests
+- `backend/tests`: 19 pytest API tests
+- `frontend/e2e`: 21 Playwright browser tests covering every feature, plus axe-core
+  WCAG 2.2 AA scans of every screen in light and dark mode
 - `.github/workflows/ci.yml`: lint, type check, API tests and browser tests on every push

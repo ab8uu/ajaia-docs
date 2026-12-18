@@ -1,0 +1,51 @@
+import { LogOut, Moon, Sun } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../features/auth/authContext'
+import { useTheme } from '../shared/lib/hooks'
+import { Avatar } from '../shared/ui/Avatar'
+import { IconButton } from '../shared/ui/Button'
+import { Logo } from '../shared/ui/Logo'
+
+/** Top bar shared by every signed-in page. `center` holds page-specific controls. */
+export function AppLayout({ center, children }: { center?: ReactNode; children: ReactNode }) {
+  const { user, signOut } = useAuth()
+  const navigate = useNavigate()
+  const [theme, toggleTheme] = useTheme()
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <header className="border-line bg-surface/90 sticky top-0 z-20 flex h-14 items-center gap-3 border-b px-4 backdrop-blur sm:px-6">
+        <Link to="/" aria-label="Ajaia Docs, all documents" className="rounded-lg">
+          <Logo />
+        </Link>
+        <div className="flex min-w-0 flex-1 items-center gap-3">{center}</div>
+        <IconButton
+          label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          icon={theme === 'dark' ? <Sun size={17} aria-hidden /> : <Moon size={17} aria-hidden />}
+          onClick={toggleTheme}
+        />
+        {user && (
+          <div className="flex items-center gap-2">
+            <span className="hidden items-center gap-2 text-sm sm:flex">
+              <Avatar name={user.name} size={28} />
+              <span className="text-muted">
+                <span className="sr-only">Signed in as </span>
+                {user.name}
+              </span>
+            </span>
+            <IconButton
+              label="Sign out"
+              icon={<LogOut size={17} aria-hidden />}
+              onClick={() => {
+                signOut()
+                navigate('/')
+              }}
+            />
+          </div>
+        )}
+      </header>
+      {children}
+    </div>
+  )
+}

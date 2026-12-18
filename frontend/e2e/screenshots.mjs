@@ -1,28 +1,39 @@
-// Captures the screenshots in /screenshots. Run with the app on port 8000:
+// Captures the screenshots in /screenshots (fresh database recommended). Run with the app on port 8000:
 //   node e2e/screenshots.mjs
 import { chromium } from '@playwright/test'
 
 const base = process.env.E2E_BASE_URL ?? 'http://localhost:8000'
 const out = new URL('../../screenshots/', import.meta.url)
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL })
-const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
-const shot = (name) => page.screenshot({ path: new URL(name, out).pathname.slice(1) })
 
-await page.goto(base)
-await shot('1-login.png')
-await page.getByRole('button', { name: /Alice Khan/ }).click()
-await page.getByText('My documents').waitFor()
-await shot('2-documents.png')
-await page.getByRole('link', { name: /Welcome to Ajaia Docs/ }).click()
-await page.getByLabel('Document content').locator('h1').waitFor()
-await shot('3-editor.png')
-await page.getByRole('button', { name: 'Share' }).click()
-await page.getByRole('dialog').getByText('Carol Diaz').waitFor()
-await shot('4-share-dialog.png')
-await page.getByRole('button', { name: 'Close' }).click()
-await page.getByRole('button', { name: 'Sign out' }).click()
-await page.getByRole('button', { name: /Carol Diaz/ }).click()
-await page.getByRole('link', { name: /Welcome to Ajaia Docs/ }).click()
-await page.getByText('You have view-only access').waitFor()
-await shot('5-viewer-read-only.png')
+async function capture(theme, suffix = '') {
+  const context = await browser.newContext({ viewport: { width: 1360, height: 860 }, reducedMotion: 'reduce' })
+  await context.addInitScript((t) => localStorage.setItem('ajaia-docs-theme', t), theme)
+  const page = await context.newPage()
+  const shot = (name) => page.screenshot({ path: decodeURIComponent(new URL(`${name}${suffix}.png`, out).pathname.slice(1)) })
+
+  await page.goto(base)
+  await page.getByRole('heading', { name: 'Sign in' }).waitFor()
+  await shot('1-sign-in')
+  await page.getByRole('button', { name: /Alice Khan/ }).click()
+  await page.getByRole('heading', { name: 'Documents', level: 1 }).waitFor()
+  await shot('2-documents')
+  await page.getByRole('link', { name: /Welcome to Ajaia Docs/ }).click()
+  await page.getByLabel('Document content').locator('h1').waitFor()
+  await page.getByLabel('Document content').click()
+  await shot('3-editor')
+  await page.getByRole('button', { name: 'Share', exact: true }).click()
+  await page.getByRole('dialog').getByText('Carol Diaz').waitFor()
+  await shot('4-share-dialog')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await page.getByRole('button', { name: /Carol Diaz/ }).click()
+  await page.getByRole('link', { name: /Welcome to Ajaia Docs/ }).click()
+  await page.getByText('You have view-only access').waitFor()
+  await shot('5-viewer-read-only')
+  await context.close()
+}
+
+await capture('light')
+await capture('dark', '-dark')
 await browser.close()

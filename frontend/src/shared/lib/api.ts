@@ -23,13 +23,18 @@ export interface DocumentDetail extends DocumentSummary {
   version: number
 }
 
+export interface DocumentLists {
+  owned: DocumentSummary[]
+  shared: DocumentSummary[]
+}
+
 export interface Share {
   user: User
   role: ShareRole
 }
 
 export class ApiError extends Error {
-  status: number
+  readonly status: number
   constructor(status: number, message: string) {
     super(message)
     this.status = status
@@ -43,6 +48,8 @@ export const tokenStore = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 }
 
+export const SIGNED_OUT_EVENT = 'ajaia:signed-out'
+
 function messageFrom(body: unknown, fallback: string): string {
   const detail = (body as { detail?: unknown } | null)?.detail
   if (typeof detail === 'string') return detail
@@ -53,7 +60,7 @@ function messageFrom(body: unknown, fallback: string): string {
   return fallback
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function send(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers)
   const token = tokenStore.get()
   if (token) headers.set('Authorization', `Bearer ${token}`)
@@ -65,16 +72,23 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   } catch {
     throw new ApiError(0, 'Cannot reach the server. Check your connection and try again.')
   }
-  if (response.status === 401) {
+  if (response.status === 401 && token) {
     tokenStore.clear()
-    window.dispatchEvent(new Event('ajaia:signed-out'))
+    window.dispatchEvent(new Event(SIGNED_OUT_EVENT))
   }
   if (!response.ok) {
     const body = await response.json().catch(() => null)
-    throw new ApiError(response.status, messageFrom(body, `Request failed (${response.status}).`))
+    const requestId = response.headers.get('X-Request-ID')
+    const message = messageFrom(body, `Something went wrong (error ${response.status}).`)
+    throw new ApiError(response.status, response.status >= 500 && requestId ? `${message} Reference: ${requestId.slice(0, 8)}` : message)
   }
+  return response
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await send(path, init)
   if (response.status === 204) return undefined as T
-  return response.json() as Promise<T>
+  return (await response.json()) as T
 }
 
 const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) })
@@ -85,12 +99,12 @@ export const api = {
   me: () => request<User>('/api/auth/me'),
   users: () => request<User[]>('/api/users'),
 
-  listDocuments: () => request<{ owned: DocumentSummary[]; shared: DocumentSummary[] }>('/api/documents'),
-  createDocument: (title?: string) =>
-    request<DocumentDetail>('/api/documents', json('POST', title ? { title } : {})),
+  listDocuments: () => request<DocumentLists>('/api/documents'),
+  createDocument: (title?: string) => request<DocumentDetail>('/api/documents', json('POST', title ? { title } : {})),
   getDocument: (id: number) => request<DocumentDetail>(`/api/documents/${id}`),
   updateDocument: (id: number, changes: { title?: string; content?: string; base_version: number }) =>
     request<DocumentDetail>(`/api/documents/${id}`, json('PATCH', changes)),
+  duplicateDocument: (id: number) => request<DocumentDetail>(`/api/documents/${id}/duplicate`, { method: 'POST' }),
   deleteDocument: (id: number) => request<void>(`/api/documents/${id}`, { method: 'DELETE' }),
   importDocument: (file: File) => {
     const form = new FormData()
@@ -98,10 +112,7 @@ export const api = {
     return request<DocumentDetail>('/api/documents/import', { method: 'POST', body: form })
   },
   exportMarkdown: async (id: number, title: string) => {
-    const response = await fetch(`/api/documents/${id}/export.md`, {
-      headers: { Authorization: `Bearer ${tokenStore.get()}` },
-    })
-    if (!response.ok) throw new ApiError(response.status, 'Export failed.')
+    const response = await send(`/api/documents/${id}/export.md`)
     const url = URL.createObjectURL(await response.blob())
     const link = Object.assign(document.createElement('a'), { href: url, download: `${title || 'document'}.md` })
     link.click()
@@ -111,6 +122,12 @@ export const api = {
   listShares: (id: number) => request<Share[]>(`/api/documents/${id}/shares`),
   share: (id: number, email: string, role: ShareRole) =>
     request<Share>(`/api/documents/${id}/shares`, json('PUT', { email, role })),
-  unshare: (id: number, userId: number) =>
-    request<void>(`/api/documents/${id}/shares/${userId}`, { method: 'DELETE' }),
+  unshare: (id: number, userId: number) => request<void>(`/api/documents/${id}/shares/${userId}`, { method: 'DELETE' }),
+}
+
+export const queryKeys = {
+  documents: ['documents'] as const,
+  document: (id: number) => ['documents', id] as const,
+  shares: (id: number) => ['documents', id, 'shares'] as const,
+  users: ['users'] as const,
 }

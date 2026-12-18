@@ -1,9 +1,11 @@
 """HTTP API."""
 
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, File, HTTPException, Request, Response, UploadFile, status
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from app.access import CurrentUser, SessionDep, load_document
 from app.config import MAX_UPLOAD_BYTES
@@ -31,13 +33,19 @@ def _user_out(user: User) -> UserOut:
     return UserOut(id=user.id, email=user.email, name=user.name)
 
 
+def _utc(value: datetime) -> datetime:
+    """SQLite drops time zones on read; times are always stored in UTC, so restore it.
+    Without this the browser would read the time as local time and be off by hours."""
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
 def _summary(document: Document, access: str) -> DocumentSummary:
     return DocumentSummary(
         id=document.id,
         title=document.title,
         owner=_user_out(document.owner),
         access=access,
-        updated_at=document.updated_at,
+        updated_at=_utc(document.updated_at),
     )
 
 
@@ -76,9 +84,16 @@ def list_users(user: CurrentUser, session: SessionDep) -> list[UserOut]:
 
 @router.get("/documents", response_model=DocumentLists)
 def list_documents(user: CurrentUser, session: SessionDep) -> DocumentLists:
-    owned = session.scalars(select(Document).where(Document.owner_id == user.id).order_by(Document.updated_at.desc()))
+    # selectinload: fetch all owners in one query instead of one per document.
+    owned = session.scalars(
+        select(Document)
+        .options(selectinload(Document.owner))
+        .where(Document.owner_id == user.id)
+        .order_by(Document.updated_at.desc())
+    )
     shared = session.execute(
         select(Document, DocumentShare.role)
+        .options(selectinload(Document.owner))
         .join(DocumentShare, DocumentShare.document_id == Document.id)
         .where(DocumentShare.user_id == user.id)
         .order_by(Document.updated_at.desc())
@@ -144,6 +159,17 @@ def delete_document(document_id: int, user: CurrentUser, session: SessionDep) ->
     session.delete(document)
     session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/documents/{document_id}/duplicate", response_model=DocumentDetail, status_code=status.HTTP_201_CREATED)
+def duplicate_document(document_id: int, user: CurrentUser, session: SessionDep) -> DocumentDetail:
+    """Make a private copy that the current user owns. Works for any document they can read."""
+    source, _ = load_document(session, document_id, user)
+    title = f"Copy of {source.title}"[:200]
+    copy = Document(owner_id=user.id, title=title, content=source.content)
+    session.add(copy)
+    session.commit()
+    return _detail(copy, "owner")
 
 
 @router.get("/documents/{document_id}/export.md")

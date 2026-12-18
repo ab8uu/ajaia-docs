@@ -1,12 +1,176 @@
-@import "tailwindcss";
-@plugin "@tailwindcss/typography";
+@import 'tailwindcss';
+@plugin '@tailwindcss/typography';
 
-/* Editor surface */
-.tiptap:focus { outline: none; }
-.tiptap p.is-editor-empty:first-child::before {
-  content: attr(data-placeholder);
-  color: var(--color-stone-400);
-  float: left;
-  height: 0;
-  pointer-events: none;
+/*
+ * Design tokens. Warm paper background, white panels with hairline borders,
+ * near-black primary actions and one calm blue accent. Every text/background
+ * pair meets WCAG 2.2 AA contrast (4.5:1 for text, 3:1 for UI boundaries).
+ * Dark mode follows the system unless the user picks a theme (data-theme).
+ */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme {
+  --color-paper: #f4f2ec;
+  --color-surface: #ffffff;
+  --color-sunken: #f8f7f3;
+  --color-raised: rgb(17 17 17 / 0.05);
+  --color-line: rgb(17 17 17 / 0.12);
+  --color-line-strong: rgb(17 17 17 / 0.42);
+  --color-ink: #111111;
+  --color-muted: #44464c;
+  --color-faint: #686b72;
+  --color-on-ink: #ffffff;
+  --color-accent: #1f5fbf;
+  --color-accent-strong: #174f9c;
+  --color-accent-soft: rgb(31 95 191 / 0.1);
+  --color-ok: #0a6e4f;
+  --color-ok-soft: rgb(14 138 99 / 0.12);
+  --color-warn: #8a5600;
+  --color-warn-soft: rgb(234 167 41 / 0.16);
+  --color-danger: #b4371f;
+  --color-danger-soft: rgb(220 80 60 / 0.11);
+
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Noto Sans',
+    sans-serif;
+  --font-display: 'Segoe UI Variable Display', ui-sans-serif, 'Segoe UI', system-ui, sans-serif;
+  --font-serif: ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, monospace;
+
+  --shadow-card: 0 1px 2px rgb(17 17 17 / 0.04);
+  --shadow-float: 0 1px 2px rgb(17 17 17 / 0.05), 0 16px 40px -16px rgb(17 17 17 / 0.22);
+  --shadow-page: 0 1px 3px rgb(17 17 17 / 0.06), 0 8px 24px -12px rgb(17 17 17 / 0.12);
+
+  --animate-rise: rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-fade: fade 0.2s ease-out both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+[data-theme='dark'] {
+  --color-paper: #0c1622;
+  --color-surface: #132233;
+  --color-sunken: #0f1c2b;
+  --color-raised: rgb(170 200 235 / 0.08);
+  --color-line: rgb(170 200 235 / 0.16);
+  --color-line-strong: rgb(170 200 235 / 0.5);
+  --color-ink: #e8eef5;
+  --color-muted: #b3c0cf;
+  --color-faint: #93a3b6;
+  --color-on-ink: #0c1622;
+  --color-accent: #8db8ff;
+  --color-accent-strong: #b8d2ff;
+  --color-accent-soft: rgb(141 184 255 / 0.15);
+  --color-ok: #6fdcaa;
+  --color-ok-soft: rgb(111 220 170 / 0.12);
+  --color-warn: #f2c25b;
+  --color-warn-soft: rgb(242 194 91 / 0.13);
+  --color-danger: #ff8a73;
+  --color-danger-soft: rgb(255 138 115 / 0.12);
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -16px rgb(0 0 0 / 0.7);
+  --shadow-page: 0 1px 3px rgb(0 0 0 / 0.35), 0 8px 24px -12px rgb(0 0 0 / 0.5);
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    color-scheme: light;
+  }
+  html[data-theme='dark'] {
+    color-scheme: dark;
+  }
+  ::selection {
+    background: var(--color-accent-soft);
+  }
+  /* WCAG 2.4.7 / 2.4.11: a clearly visible focus indicator on every control. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  /* WCAG 2.3.3: respect the reduced-motion preference. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/*
+ * Document text colours follow the theme. Deliberately outside any @layer:
+ * the typography plugin sets these variables in the utilities layer, which
+ * would otherwise win and leave dark text on the dark sheet.
+ */
+.doc-sheet .prose {
+  --tw-prose-body: var(--color-ink);
+  --tw-prose-headings: var(--color-ink);
+  --tw-prose-lead: var(--color-muted);
+  --tw-prose-links: var(--color-accent);
+  --tw-prose-bold: var(--color-ink);
+  --tw-prose-bullets: var(--color-faint);
+  --tw-prose-counters: var(--color-muted);
+  --tw-prose-quotes: var(--color-muted);
+  --tw-prose-quote-borders: var(--color-line-strong);
+  --tw-prose-code: var(--color-ink);
+  --tw-prose-pre-code: var(--color-ink);
+  --tw-prose-pre-bg: var(--color-paper);
+  --tw-prose-hr: var(--color-line);
+  --tw-prose-captions: var(--color-muted);
+  color: var(--color-ink);
+}
+/* Tighter list spacing than the typography defaults: reads like a document, not a web page. */
+.doc-sheet .prose li {
+  margin-top: 0.15em;
+  margin-bottom: 0.15em;
+}
+.doc-sheet .prose li p {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+@layer components {
+  /* The document page: a sheet of paper on the desk, like a word processor. */
+  .doc-sheet .tiptap {
+    min-height: 70vh;
+    outline: none;
+  }
+  .doc-sheet .tiptap p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    color: var(--color-faint);
+    float: left;
+    height: 0;
+    pointer-events: none;
+  }
+
+  /* Native <dialog>: browser-managed focus trap, Escape to close, inert page behind. */
+  dialog.modal::backdrop {
+    background: rgb(12 22 34 / 0.45);
+  }
+  dialog.modal[open] {
+    animation: var(--animate-rise);
+  }
 }

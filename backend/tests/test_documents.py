@@ -69,3 +69,31 @@ def test_export_markdown(client, login):
     assert response.status_code == 200
     assert "## Hi" in response.text
     assert "- a" in response.text
+
+
+def test_viewer_can_make_a_private_copy(client, login):
+    alice, carol = login("alice"), login("carol")
+    doc_id = client.post("/api/documents", json={"title": "Spec"}, headers=alice).json()["id"]
+    client.patch(f"/api/documents/{doc_id}", json={"content": "<p><em>v1</em></p>"}, headers=alice)
+    client.put(f"/api/documents/{doc_id}/shares", json={"email": "carol@ajaia.test"}, headers=alice)
+
+    copy = client.post(f"/api/documents/{doc_id}/duplicate", headers=carol)
+    assert copy.status_code == 201
+    assert copy.json()["title"] == "Copy of Spec"
+    assert copy.json()["access"] == "owner"
+    assert copy.json()["content"] == "<p><em>v1</em></p>"
+    # The copy is Carol's own; Alice cannot see it.
+    assert client.get(f"/api/documents/{copy.json()['id']}", headers=alice).status_code == 404
+
+
+def test_cannot_copy_a_document_you_cannot_read(client, login):
+    doc_id = client.post("/api/documents", json={}, headers=login("alice")).json()["id"]
+    assert client.post(f"/api/documents/{doc_id}/duplicate", headers=login("bob")).status_code == 404
+
+
+def test_timestamps_are_sent_with_a_time_zone(client, login):
+    """A timestamp without a zone is read as local time by browsers ("5 hours ago" bugs)."""
+    doc = client.post("/api/documents", json={}, headers=login("alice")).json()
+    assert doc["updated_at"].endswith(("Z", "+00:00"))
+    listed = client.get("/api/documents", headers=login("alice")).json()["owned"][0]
+    assert listed["updated_at"].endswith(("Z", "+00:00"))
